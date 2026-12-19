@@ -28,18 +28,18 @@
       </div>
 
       <div class="table-container">
-        <el-table :data="authList" v-loading="loading" stripe>
-          <el-table-column label="代理商" min-width="140" :show-overflow-tooltip="true">
+        <el-table :data="authList" v-loading="loading && authList.length > 0" stripe>
+          <el-table-column label="代理商" min-width="140" align="left" :show-overflow-tooltip="true">
             <template #default="{ row }">
               <div>{{ row.agentName || '-' }}</div>
             </template>
           </el-table-column>
-          <el-table-column label="邮箱" min-width="180" :show-overflow-tooltip="true">
+          <el-table-column label="邮箱" min-width="180" align="left" :show-overflow-tooltip="true">
             <template #default="{ row }">
               <div>{{ row.agentEmail || '-' }}</div>
             </template>
           </el-table-column>
-          <el-table-column label="商品" min-width="140" :show-overflow-tooltip="true">
+          <el-table-column label="商品" min-width="140" align="left" :show-overflow-tooltip="true">
             <template #default="{ row }">
               {{ row.productName || '-' }}
             </template>
@@ -66,27 +66,43 @@
           </el-table-column>
           <el-table-column label="操作" min-width="180" fixed="right" align="center">
             <template #default="{ row }">
-              <el-button v-if="row.status === 1" link type="warning" @click="revokeAuth(row)">吊销</el-button>
-              <el-button v-else link type="success" @click="restoreAuth(row)">恢复</el-button>
-              <el-button link @click="editAuth(row)">编辑</el-button>
-              <el-button link type="danger" @click="deleteAuth(row)">删除</el-button>
+              <template v-if="!isMobile">
+                <el-button v-if="row.status === 1" link type="warning" @click="revokeAuth(row)">吊销</el-button>
+                <el-button v-else link type="success" @click="restoreAuth(row)">恢复</el-button>
+                <el-button link @click="editAuth(row)">编辑</el-button>
+                <el-button link type="danger" @click="deleteAuth(row)">删除</el-button>
+              </template>
+              <template v-else>
+                <el-dropdown trigger="click">
+                  <el-button link size="default">更多</el-button>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item v-if="row.status === 1" @click="revokeAuth(row)">吊销</el-dropdown-item>
+                      <el-dropdown-item v-else @click="restoreAuth(row)">恢复</el-dropdown-item>
+                      <el-dropdown-item @click="editAuth(row)">编辑</el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
+                <el-button link type="danger" @click="deleteAuth(row)">删除</el-button>
+              </template>
             </template>
           </el-table-column>
           <template #empty>
-            <el-empty description="暂无代理授权数据" :image-size="120" />
+            <el-skeleton v-if="loading" :rows="6" animated />
+            <el-empty v-else description="暂无代理授权数据" :image-size="120" />
           </template>
         </el-table>
       </div>
 
       <div class="pagination-container">
-        <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :page-sizes="[10, 20, 50, 100]"
-          layout="total, sizes, prev, pager, next, jumper" :total="total" @size-change="handleSizeChange"
+        <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :page-sizes="[10, 50, 100]"
+          :layout="isMobile ? 'total, prev, pager, next' : 'total, sizes, prev, pager, next, jumper'" :total="total" @size-change="handleSizeChange"
           @current-change="handleCurrentChange" />
       </div>
     </el-card>
 
-    <el-dialog v-model="showDialog" :title="editingAuth ? '编辑代理授权' : '添加代理授权'" :width="isMobile ? '90%' : '520px'">
-      <el-form :model="authForm" :rules="authRules" ref="authFormRef" label-width="100px">
+    <ResponsiveDialog v-model="showDialog" :title="editingAuth ? '编辑代理授权' : '添加代理授权'" :width="isMobile ? '90%' : '520px'">
+      <el-form :model="authForm" :rules="authRules" ref="authFormRef" :label-width="isMobile ? '80px' : '100px'" :label-position="isMobile ? 'top' : 'left'">
         <el-form-item v-if="!editingAuth" label="代理商" prop="agentId">
           <el-select v-model="authForm.agentId" filterable placeholder="选择代理商" style="width: 100%">
             <el-option v-for="u in agentOptions" :key="u.id" :value="u.id"
@@ -112,7 +128,7 @@
           <el-button type="primary" @click="saveAuth">确定</el-button>
         </span>
       </template>
-    </el-dialog>
+    </ResponsiveDialog>
   </div>
 </template>
 
@@ -122,6 +138,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import api from '../../services/api'
 import { formatDateTime } from '@/utils/utils.js'
 import { useIsMobile } from '@/composables/useIsMobile.js'
+import ResponsiveDialog from '@/components/ResponsiveDialog.vue'
 
 const loading = ref(false)
 const isMobile = useIsMobile()

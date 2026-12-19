@@ -129,9 +129,9 @@
             <span>我代理的商品</span>
           </div>
         </template>
-        <el-table :data="agentProducts" stripe>
-          <el-table-column prop="productName" label="商品" width="200" :show-overflow-tooltip="true" />
-          <el-table-column prop="specNames" label="规格" min-width="180" :show-overflow-tooltip="true">
+        <el-table :data="agentProducts" stripe v-loading="userLoading && agentProducts.length > 0">
+          <el-table-column prop="productName" label="商品" width="200" align="left" :show-overflow-tooltip="true" />
+          <el-table-column prop="specNames" label="规格" min-width="180" align="left" :show-overflow-tooltip="true">
             <template #default="{ row }">
               <span v-if="row.specNames">{{ row.specNames }}</span>
               <span v-else style="color: var(--el-text-color-secondary)">-</span>
@@ -161,6 +161,11 @@
               {{ row.expiresAt ? (row.expiresAt || '').replace('T', ' ') : '-' }}
             </template>
           </el-table-column>
+
+          <template #empty>
+            <el-skeleton v-if="userLoading" :rows="6" animated />
+            <el-empty v-else description="暂无代理商品" :image-size="120" />
+          </template>
         </el-table>
       </el-card>
 
@@ -171,9 +176,9 @@
             <span>我拥有的商品</span>
           </div>
         </template>
-        <el-table :data="myProducts" stripe v-loading="loading">
-          <el-table-column prop="productName" label="商品" width="200" :show-overflow-tooltip="true" />
-          <el-table-column label="规格" min-width="180" :show-overflow-tooltip="true">
+        <el-table :data="myProducts" stripe v-loading="userLoading && myProducts.length > 0">
+          <el-table-column prop="productName" label="商品" width="200" align="left" :show-overflow-tooltip="true" />
+          <el-table-column label="规格" min-width="180" align="left" :show-overflow-tooltip="true">
             <template #default="{ row }">
               <span v-if="row.specName">{{ row.specName }}</span>
               <span v-else style="color: var(--el-text-color-secondary)">-</span>
@@ -185,7 +190,7 @@
               <span v-else style="color: var(--el-text-color-secondary)">-</span>
             </template>
           </el-table-column>
-          <el-table-column prop="cardKey" label="卡密" width="180" align="center" :show-overflow-tooltip="true">
+          <el-table-column prop="cardKey" label="卡密" width="180" align="left" :show-overflow-tooltip="true">
             <template #default="{ row }">
               <span v-if="row.cardKey" class="card-key-text" @click="copyCardKey(row.cardKey)">{{ row.cardKey }}</span>
               <span v-else style="color: var(--el-text-color-secondary)">管理员直授</span>
@@ -204,6 +209,11 @@
           <el-table-column prop="expiresAt" label="到期时间" width="180" align="center" :show-overflow-tooltip="true">
             <template #default="{ row }">{{ (row.expiresAt || '').replace('T', ' ') }}</template>
           </el-table-column>
+
+          <template #empty>
+            <el-skeleton v-if="userLoading" :rows="6" animated />
+            <el-empty v-else description="暂无拥有的商品" :image-size="120" />
+          </template>
         </el-table>
       </el-card>
     </template>
@@ -414,8 +424,10 @@ const productStatusText = (row) => {
   return isProductExpired(row) ? '已过期' : '使用中'
 }
 const agentProducts = ref([])
+const userLoading = ref(false)
 
 const loadUserDashboard = async () => {
+  userLoading.value = true
   try {
     // 代理端仪表盘：后端聚合统计 + 趋势 + 分布（仅代理调用）
     if (isAgent.value) {
@@ -460,6 +472,8 @@ const loadUserDashboard = async () => {
     }
   } catch (error) {
     ElMessage.error(error.message || '加载用户仪表盘失败')
+  } finally {
+    userLoading.value = false
   }
 }
 

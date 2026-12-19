@@ -37,7 +37,7 @@
                 <el-descriptions-item v-if="cardKeyInfo.agentId" label="代理商">
                   {{ cardKeyInfo.agentEmail ? `${cardKeyInfo.agentUsername}（${cardKeyInfo.agentEmail}）` : (cardKeyInfo.agentUsername || cardKeyInfo.agentId) }}
                 </el-descriptions-item>
-                <el-descriptions-item label="使用者邮箱">{{ cardKeyInfo.userEmail || '-' }}</el-descriptions-item>
+                <el-descriptions-item label="使用者">{{ cardKeyInfo.userEmail || '-' }}</el-descriptions-item>
                 <el-descriptions-item label="使用时间">{{ cardKeyInfo.activateTime ? formatDateTime(cardKeyInfo.activateTime) : '未使用' }}</el-descriptions-item>
                 <el-descriptions-item label="创建时间">{{ cardKeyInfo.createdAt ? formatDateTime(cardKeyInfo.createdAt) : '-' }}</el-descriptions-item>
               </el-descriptions>

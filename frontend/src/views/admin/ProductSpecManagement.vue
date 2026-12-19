@@ -30,7 +30,7 @@
       </div>
 
       <div class="table-container">
-        <el-table :data="specs" style="width: 100%" v-loading="loading" :scroll="{ x: 1200 }">
+        <el-table :data="specs" style="width: 100%" v-loading="loading && specs.length > 0" :scroll="{ x: 1200 }">
           <el-table-column prop="productName" label="商品名称" min-width="180" align="left" :show-overflow-tooltip="true">
             <template #default="scope">
               {{ scope.row.productName || '-' }}
@@ -78,38 +78,62 @@
           </el-table-column>
           <el-table-column label="操作" min-width="220" fixed="right" align="center">
             <template #default="scope">
-              <el-button link size="default" @click="editSpec(scope.row)">编辑</el-button>
-              <el-button link size="default" :type="scope.row.status === 'active' ? 'warning' : 'primary'"
-                @click="toggleSpecStatus(scope.row)">
-                {{ scope.row.status === 'active' ? '停用' : '启用' }}
-              </el-button>
-              <el-popconfirm
-                title="确定删除该规格吗？"
-                confirm-button-text="确定"
-                cancel-button-text="取消"
-                @confirm="deleteSpec(scope.row)">
-                <template #reference>
-                  <el-button link size="default" type="danger">删除</el-button>
-                </template>
-              </el-popconfirm>
+              <template v-if="!isMobile">
+                <el-button link size="default" @click="editSpec(scope.row)">编辑</el-button>
+                <el-button link size="default" :type="scope.row.status === 'active' ? 'warning' : 'primary'"
+                  @click="toggleSpecStatus(scope.row)">
+                  {{ scope.row.status === 'active' ? '停用' : '启用' }}
+                </el-button>
+                <el-popconfirm
+                  title="确定删除该规格吗？"
+                  confirm-button-text="确定"
+                  cancel-button-text="取消"
+                  @confirm="deleteSpec(scope.row)">
+                  <template #reference>
+                    <el-button link size="default" type="danger">删除</el-button>
+                  </template>
+                </el-popconfirm>
+              </template>
+              <template v-else>
+                <el-dropdown trigger="click">
+                  <el-button link size="default">更多</el-button>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item @click="editSpec(scope.row)">编辑</el-dropdown-item>
+                      <el-dropdown-item v-if="scope.row.status === 'active'" @click="toggleSpecStatus(scope.row)">停用</el-dropdown-item>
+                      <el-dropdown-item v-else @click="toggleSpecStatus(scope.row)">启用</el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
+                <el-popconfirm
+                  title="确定删除该规格吗？"
+                  confirm-button-text="确定"
+                  cancel-button-text="取消"
+                  @confirm="deleteSpec(scope.row)">
+                  <template #reference>
+                    <el-button link size="default" type="danger">删除</el-button>
+                  </template>
+                </el-popconfirm>
+              </template>
             </template>
           </el-table-column>
 
           <template #empty>
-            <el-empty description="暂无规格数据" :image-size="120" />
+            <el-skeleton v-if="loading" :rows="6" animated />
+            <el-empty v-else description="暂无规格数据" :image-size="120" />
           </template>
         </el-table>
       </div>
 
       <div class="pagination-container">
-        <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :page-sizes="[10, 20, 50, 100]"
-          layout="total, sizes, prev, pager, next, jumper" :total="totalSpecs" @size-change="handleSizeChange"
+        <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :page-sizes="[10, 50, 100]"
+          :layout="isMobile ? 'total, prev, pager, next' : 'total, sizes, prev, pager, next, jumper'" :total="totalSpecs" @size-change="handleSizeChange"
           @current-change="handleCurrentChange" />
       </div>
     </el-card>
 
-    <el-dialog v-model="showAddDialog" :title="editingSpec ? '编辑规格' : '添加规格'" width="500px">
-      <el-form :model="specForm" :rules="specRules" ref="specFormRef" label-width="100px">
+    <ResponsiveDialog v-model="showAddDialog" :title="editingSpec ? '编辑规格' : '添加规格'" :width="isMobile ? '90%' : '500px'">
+      <el-form :model="specForm" :rules="specRules" ref="specFormRef" :label-width="isMobile ? '80px' : '100px'" :label-position="isMobile ? 'top' : 'left'">
         <el-form-item label="商品名称" prop="productId">
           <el-select v-model="specForm.productId" placeholder="请选择商品" style="width: 100%">
             <el-option v-for="product in products" :key="product.id" :label="product.name" :value="product.id" />
@@ -133,7 +157,7 @@
           <el-button type="primary" @click="saveSpec">确定</el-button>
         </span>
       </template>
-    </el-dialog>
+    </ResponsiveDialog>
 
 
   </div>
@@ -145,6 +169,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import api from '../../services/api'
 import { formatDateTime } from '@/utils/utils.js'
 import { useIsMobile } from '@/composables/useIsMobile.js'
+import ResponsiveDialog from '@/components/ResponsiveDialog.vue'
 
 const loading = ref(false)
 const isMobile = useIsMobile()

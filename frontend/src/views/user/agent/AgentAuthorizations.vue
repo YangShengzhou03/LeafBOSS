@@ -7,25 +7,25 @@
         </div>
       </template>
 
-      <el-table :data="cardKeys" stripe v-loading="loading" empty-text="暂无授权记录">
-        <el-table-column prop="cardKey" label="卡密" min-width="180" :show-overflow-tooltip="true" />
-        <el-table-column prop="productName" label="商品" width="200" :show-overflow-tooltip="true">
+      <el-table :data="cardKeys" stripe v-loading="loading && cardKeys.length > 0">
+        <el-table-column prop="cardKey" label="卡密" min-width="180" align="left" :show-overflow-tooltip="true" />
+        <el-table-column prop="productName" label="商品" width="200" align="left" :show-overflow-tooltip="true">
           <template #default="{ row }">
             {{ row.productName || '-' }}
           </template>
         </el-table-column>
-        <el-table-column prop="specificationName" label="规格" width="200" :show-overflow-tooltip="true">
+        <el-table-column prop="specificationName" label="规格" width="200" align="left" :show-overflow-tooltip="true">
           <template #default="{ row }">
             {{ row.specificationName || '-' }}
           </template>
         </el-table-column>
-        <el-table-column label="使用者" width="180" :show-overflow-tooltip="true">
+        <el-table-column label="使用者" width="180" align="left" :show-overflow-tooltip="true">
           <template #default="{ row }">
             <span v-if="row.username">{{ row.username }}</span>
             <span v-else style="color: var(--el-text-color-secondary)">-</span>
           </template>
         </el-table-column>
-        <el-table-column label="使用者邮箱" width="220" :show-overflow-tooltip="true">
+        <el-table-column label="使用者" width="220" align="left" :show-overflow-tooltip="true">
           <template #default="{ row }">
             <span v-if="row.userEmail">{{ row.userEmail }}</span>
             <span v-else style="color: var(--el-text-color-secondary)">-</span>
@@ -36,12 +36,12 @@
             <el-tag :type="getStatusType(row.status)">{{ getStatusDisplay(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="activateTime" label="授权时间" width="160">
+        <el-table-column prop="activateTime" label="授权时间" width="160" align="center">
           <template #default="{ row }">
             {{ row.activateTime ? formatTime(row.activateTime) : '-' }}
           </template>
         </el-table-column>
-        <el-table-column prop="expireTime" label="到期时间" width="160">
+        <el-table-column prop="expireTime" label="到期时间" width="160" align="center">
           <template #default="{ row }">
             <span v-if="row.expireTime" :class="{ 'text-danger': isExpired(row.expireTime) }">
               {{ formatTime(row.expireTime) }}
@@ -51,26 +51,47 @@
         </el-table-column>
         <el-table-column label="操作" min-width="180" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button type="warning" link size="default" @click="handleRevoke(row)" v-if="row.status === '已使用'">
-              吊销
-            </el-button>
-            <el-button type="success" link size="default" @click="handleRestore(row)" v-if="row.status === '已吊销'">
-              恢复
-            </el-button>
-            <el-button type="danger" link size="default" @click="handleDelete(row)">
-              删除
-            </el-button>
+            <template v-if="!isMobile">
+              <el-button type="warning" link size="default" @click="handleRevoke(row)" v-if="row.status === '已使用'">
+                吊销
+              </el-button>
+              <el-button type="success" link size="default" @click="handleRestore(row)" v-if="row.status === '已吊销'">
+                恢复
+              </el-button>
+              <el-button type="danger" link size="default" @click="handleDelete(row)">
+                删除
+              </el-button>
+            </template>
+            <template v-else>
+              <el-dropdown trigger="click">
+                <el-button link size="default">更多</el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item v-if="row.status === '已使用'" @click="handleRevoke(row)">吊销</el-dropdown-item>
+                    <el-dropdown-item v-if="row.status === '已吊销'" @click="handleRestore(row)">恢复</el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+              <el-button type="danger" link size="default" @click="handleDelete(row)">
+                删除
+              </el-button>
+            </template>
           </template>
         </el-table-column>
+
+        <template #empty>
+          <el-skeleton v-if="loading" :rows="6" animated />
+          <el-empty v-else description="暂无授权记录" :image-size="120" />
+        </template>
       </el-table>
 
       <div class="pagination-wrapper" v-if="total > pageSize">
         <el-pagination
           v-model:current-page="currentPage"
           v-model:page-size="pageSize"
-          :page-sizes="[10, 20, 50]"
+          :page-sizes="[10, 50, 100]"
           :total="total"
-          layout="total, sizes, prev, pager, next, jumper"
+          :layout="isMobile ? 'total, prev, pager, next' : 'total, sizes, prev, pager, next, jumper'"
           @size-change="handleSizeChange"
           @current-change="loadData"
         />
@@ -82,8 +103,11 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useIsMobile } from '@/composables/useIsMobile.js'
 import api from '@/services/api'
 import store from '@/utils/store.js'
+
+const isMobile = useIsMobile()
 
 const cardKeys = ref([])
 const loading = ref(false)

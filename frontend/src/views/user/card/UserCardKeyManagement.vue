@@ -36,7 +36,7 @@
       </div>
 
       <div class="table-container">
-        <el-table :data="cardKeys" style="width: 100%" stripe v-loading="loading">
+        <el-table :data="cardKeys" style="width: 100%" stripe v-loading="loading && cardKeys.length > 0">
           <el-table-column prop="cardKey" label="卡密代码" min-width="200" align="left" :show-overflow-tooltip="true">
             <template #default="scope">
               <span class="cardkey-code" @click="copyCardKey(scope.row.cardKey)" style="cursor: pointer;">{{
@@ -65,14 +65,15 @@
           </el-table-column>
 
           <template #empty>
-            <el-empty description="暂无卡密数据" :image-size="120" />
+            <el-skeleton v-if="loading" :rows="6" animated />
+            <el-empty v-else description="暂无卡密数据" :image-size="120" />
           </template>
         </el-table>
       </div>
 
       <div class="pagination-container">
-        <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :page-sizes="[10, 20, 50, 100]"
-          layout="total, sizes, prev, pager, next, jumper" :total="total" @size-change="handleSizeChange"
+        <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :page-sizes="[10, 50, 100]"
+          :layout="isMobile ? 'total, prev, pager, next' : 'total, sizes, prev, pager, next, jumper'" :total="total" @size-change="handleSizeChange"
           @current-change="handleCurrentChange" />
       </div>
     </el-card>
@@ -294,7 +295,7 @@ const loadSpecifications = async () => {
 }
 
 .table-container {
-  padding: 0;
+  padding: 0 20px;
 }
 
 .cardkey-code {

@@ -35,9 +35,9 @@
       </div>
 
       <div class="table-container">
-        <el-table :data="users" style="width: 100%" v-loading="loading" stripe>
-          <el-table-column prop="username" label="用户名" min-width="120" align="center" :show-overflow-tooltip="true" />
-          <el-table-column prop="email" label="邮箱" min-width="200" align="center" :show-overflow-tooltip="true" />
+        <el-table :data="users" style="width: 100%" v-loading="loading && users.length > 0" stripe>
+          <el-table-column prop="username" label="用户名" min-width="120" align="left" :show-overflow-tooltip="true" />
+          <el-table-column prop="email" label="邮箱" min-width="200" align="left" :show-overflow-tooltip="true" />
 
           <el-table-column prop="role" label="角色" width="100" align="center">
             <template #default="scope">
@@ -85,27 +85,42 @@
           </el-table-column>
           <el-table-column label="操作" min-width="200" fixed="right" align="center">
             <template #default="scope">
-              <el-button link size="default" @click="editUser(scope.row)">编辑</el-button>
-              <el-button link size="default" type="info" @click="resetPassword(scope.row)">重置密码</el-button>
-              <el-button link size="default" type="danger" @click="deleteUser(scope.row)">删除</el-button>
+              <template v-if="!isMobile">
+                <el-button link size="default" @click="editUser(scope.row)">编辑</el-button>
+                <el-button link size="default" type="info" @click="resetPassword(scope.row)">重置密码</el-button>
+                <el-button link size="default" type="danger" @click="deleteUser(scope.row)">删除</el-button>
+              </template>
+              <template v-else>
+                <el-dropdown trigger="click">
+                  <el-button link size="default">更多</el-button>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item @click="editUser(scope.row)">编辑</el-dropdown-item>
+                      <el-dropdown-item @click="resetPassword(scope.row)">重置密码</el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
+                <el-button link size="default" type="danger" @click="deleteUser(scope.row)">删除</el-button>
+              </template>
             </template>
           </el-table-column>
 
           <template #empty>
-            <el-empty description="暂无用户数据" :image-size="120" />
+            <el-skeleton v-if="loading" :rows="6" animated />
+            <el-empty v-else description="暂无用户数据" :image-size="120" />
           </template>
         </el-table>
       </div>
 
       <div class="pagination-container">
-        <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :page-sizes="[10, 20, 50, 100]"
-          layout="total, sizes, prev, pager, next, jumper" :total="totalUsers" @size-change="handleSizeChange"
+        <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :page-sizes="[10, 50, 100]"
+          :layout="isMobile ? 'total, prev, pager, next' : 'total, sizes, prev, pager, next, jumper'" :total="totalUsers" @size-change="handleSizeChange"
           @current-change="handleCurrentChange" />
       </div>
     </el-card>
 
-    <el-dialog v-model="showAddUserDialog" :title="editingUser ? '编辑用户' : '添加用户'" :width="isMobile ? '90%' : '500px'">
-      <el-form :model="userForm" :rules="userRules" ref="userFormRef" :label-width="isMobile ? '60px' : '80px'">
+    <ResponsiveDialog v-model="showAddUserDialog" :title="editingUser ? '编辑用户' : '添加用户'" :width="isMobile ? '90%' : '500px'">
+      <el-form :model="userForm" :rules="userRules" ref="userFormRef" :label-width="isMobile ? '60px' : '80px'" :label-position="isMobile ? 'top' : 'left'">
         <el-form-item label="用户名" prop="username">
           <el-input v-model="userForm.username" />
         </el-form-item>
@@ -135,7 +150,7 @@
           <el-button type="primary" @click="saveUser">确定</el-button>
         </span>
       </template>
-    </el-dialog>
+    </ResponsiveDialog>
   </div>
 </template>
 
@@ -146,6 +161,7 @@ import * as XLSX from 'xlsx'
 import api from '../../services/api'
 import { formatDateTime } from '@/utils/utils.js'
 import { useIsMobile } from '@/composables/useIsMobile.js'
+import ResponsiveDialog from '@/components/ResponsiveDialog.vue'
 
 const loading = ref(false)
 const exporting = ref(false)

@@ -2,44 +2,65 @@
   <div class="version-management">
     <el-card shadow="never" :body-style="{ padding: '20px' }">
       <div class="header">
-        <el-button type="primary" @click="openCreate">发布新版本</el-button>
+        <el-button type="primary" @click="openCreate">发布版本</el-button>
       </div>
 
       <el-table :data="versions" stripe style="width: 100%">
-        <el-table-column prop="productName" label="应用" width="140" :show-overflow-tooltip="true" />
-        <el-table-column prop="version" label="版本号" width="110" />
-        <el-table-column prop="downloadUrl" label="下载链接" show-overflow-tooltip>
+        <el-table-column prop="productName" label="应用" width="140" align="left" :show-overflow-tooltip="true" />
+        <el-table-column prop="version" label="版本号" width="110" align="left" />
+        <el-table-column prop="downloadUrl" label="下载链接" align="left" show-overflow-tooltip>
           <template #default="{ row }">
             <a :href="row.downloadUrl" target="_blank" rel="noopener">{{ row.downloadUrl }}</a>
           </template>
         </el-table-column>
-        <el-table-column prop="md5Hash" label="MD5" width="200" show-overflow-tooltip />
-        <el-table-column prop="releaseNotes" label="更新说明" show-overflow-tooltip />
-        <el-table-column label="强制更新" width="100">
+        <el-table-column prop="md5Hash" label="MD5" width="200" align="left" show-overflow-tooltip />
+        <el-table-column prop="releaseNotes" label="更新说明" align="left" show-overflow-tooltip />
+        <el-table-column label="强制更新" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="row.forceUpdate ? 'danger' : 'info'" effect="plain">
               {{ row.forceUpdate ? '强制' : '可选' }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="发布时间" width="180">
+        <el-table-column label="发布时间" width="180" align="center">
           <template #default="{ row }">{{ (row.createdAt || '').replace('T', ' ') }}</template>
         </el-table-column>
         <el-table-column label="操作" min-width="140" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button type="primary" link @click="openEdit(row)">编辑</el-button>
-            <el-popconfirm title="删除该版本？" confirm-button-text="删除" cancel-button-text="取消" @confirm="deleteVersion(row.id)">
-              <template #reference>
-                <el-button type="danger" link>删除</el-button>
-              </template>
-            </el-popconfirm>
+            <template v-if="!isMobile">
+              <el-button type="primary" link @click="openEdit(row)">编辑</el-button>
+              <el-popconfirm title="删除该版本？" confirm-button-text="删除" cancel-button-text="取消" @confirm="deleteVersion(row.id)">
+                <template #reference>
+                  <el-button type="danger" link>删除</el-button>
+                </template>
+              </el-popconfirm>
+            </template>
+            <template v-else>
+              <el-dropdown trigger="click">
+                <el-button link size="default">更多</el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item @click="openEdit(row)">编辑</el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+              <el-popconfirm title="删除该版本？" confirm-button-text="删除" cancel-button-text="取消" @confirm="deleteVersion(row.id)">
+                <template #reference>
+                  <el-button type="danger" link>删除</el-button>
+                </template>
+              </el-popconfirm>
+            </template>
           </template>
         </el-table-column>
+
+        <template #empty>
+          <el-empty description="暂无版本数据" :image-size="120" />
+        </template>
       </el-table>
     </el-card>
 
-    <el-dialog v-model="dialogVisible" :title="editingId ? '编辑版本' : '发布新版本'" width="520px">
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
+    <ResponsiveDialog v-model="dialogVisible" :title="editingId ? '编辑版本' : '发布版本'" :width="isMobile ? '90%' : '520px'">
+      <el-form ref="formRef" :model="form" :rules="rules" :label-width="isMobile ? '70px' : '90px'" :label-position="isMobile ? 'top' : 'left'">
         <el-form-item label="应用" prop="productName">
           <el-select v-model="form.productName" placeholder="请选择应用" style="width: 100%">
             <el-option v-for="p in productList" :key="p.id" :label="p.name" :value="p.name" />
@@ -65,12 +86,16 @@
         <el-button @click="dialogVisible = false">取消</el-button>
         <el-button type="primary" @click="saveVersion">确定</el-button>
       </template>
-    </el-dialog>
+    </ResponsiveDialog>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useIsMobile } from '@/composables/useIsMobile.js'
+import ResponsiveDialog from '@/components/ResponsiveDialog.vue'
+
+const isMobile = useIsMobile()
 import { ElMessage } from 'element-plus'
 import api from '@/services/api.js'
 

@@ -33,8 +33,8 @@
       </div>
     </el-card>
 
-    <el-dialog v-model="profileDialogVisible" title="修改资料" width="500px">
-      <el-form :model="profileForm" :rules="profileRules" ref="profileFormRef" label-width="80px">
+    <ResponsiveDialog v-model="profileDialogVisible" title="修改资料" :width="isMobile ? '90%' : '500px'">
+      <el-form :model="profileForm" :rules="profileRules" ref="profileFormRef" :label-width="isMobile ? '60px' : '80px'" :label-position="isMobile ? 'top' : 'left'">
         <el-form-item label="用户名" prop="username">
           <el-input v-model="profileForm.username" placeholder="请输入用户名" maxlength="20" show-word-limit />
         </el-form-item>
@@ -64,12 +64,16 @@
           </el-button>
         </span>
       </template>
-    </el-dialog>
+    </ResponsiveDialog>
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { useIsMobile } from '@/composables/useIsMobile.js'
+import ResponsiveDialog from '@/components/ResponsiveDialog.vue'
+
+const isMobile = useIsMobile()
 import { ElMessage } from 'element-plus'
 import api from '@/services/api'
 import store from '@/utils/store.js'

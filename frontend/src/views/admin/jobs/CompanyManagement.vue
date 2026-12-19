@@ -23,7 +23,7 @@
       </div>
 
       <div class="table-container">
-        <el-table :data="companies" v-loading="loading" style="width: 100%"
+        <el-table :data="companies" v-loading="loading && companies.length > 0" style="width: 100%"
           :row-key="row => row.id">
           <el-table-column prop="name" label="公司名称" min-width="200" align="left" :show-overflow-tooltip="true" />
           <el-table-column prop="viewCount" label="浏览量" width="100" align="center" :show-overflow-tooltip="true">
@@ -43,34 +43,56 @@
           </el-table-column>
           <el-table-column label="操作" min-width="200" align="center" fixed="right">
             <template #default="{ row }">
-              <el-button link size="default" @click="handleEditCompany(row)">编辑</el-button>
-              <el-popconfirm
-                title="确定删除？"
-                confirm-button-text="确定"
-                cancel-button-text="取消"
-                @confirm="handleDeleteCompany(row)">
-                <template #reference>
-                  <el-button link size="default" type="danger">删除</el-button>
-                </template>
-              </el-popconfirm>
+              <template v-if="!isMobile">
+                <el-button link size="default" @click="handleEditCompany(row)">编辑</el-button>
+                <el-popconfirm
+                  title="确定删除？"
+                  confirm-button-text="确定"
+                  cancel-button-text="取消"
+                  @confirm="handleDeleteCompany(row)">
+                  <template #reference>
+                    <el-button link size="default" type="danger">删除</el-button>
+                  </template>
+                </el-popconfirm>
+              </template>
+              <template v-else>
+                <el-dropdown trigger="click">
+                  <el-button link size="default">更多</el-button>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item @click="handleEditCompany(row)">编辑</el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
+                <el-popconfirm
+                  title="确定删除？"
+                  confirm-button-text="确定"
+                  cancel-button-text="取消"
+                  @confirm="handleDeleteCompany(row)">
+                  <template #reference>
+                    <el-button link size="default" type="danger">删除</el-button>
+                  </template>
+                </el-popconfirm>
+              </template>
             </template>
           </el-table-column>
 
           <template #empty>
-            <el-empty description="暂无公司数据" :image-size="120" />
+            <el-skeleton v-if="loading" :rows="6" animated />
+            <el-empty v-else description="暂无公司数据" :image-size="120" />
           </template>
         </el-table>
       </div>
 
       <div class="pagination-container">
-        <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :page-sizes="[10, 20, 50, 100]"
-          :total="total" layout="total, sizes, prev, pager, next, jumper" @size-change="handleSizeChange"
+        <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :page-sizes="[10, 50, 100]"
+          :total="total" :layout="isMobile ? 'total, prev, pager, next' : 'total, sizes, prev, pager, next, jumper'" @size-change="handleSizeChange"
           @current-change="handleCurrentChange" />
       </div>
     </el-card>
 
-    <el-dialog v-model="showAddDialog" :title="editingCompany ? '编辑公司' : '添加公司'" :width="isMobile ? '90%' : '500px'">
-      <el-form :model="companyForm" :rules="companyRules" ref="companyFormRef" :label-width="isMobile ? '60px' : '80px'">
+    <ResponsiveDialog v-model="showAddDialog" :title="editingCompany ? '编辑公司' : '添加公司'" :width="isMobile ? '90%' : '500px'">
+      <el-form :model="companyForm" :rules="companyRules" ref="companyFormRef" :label-width="isMobile ? '60px' : '80px'" :label-position="isMobile ? 'top' : 'left'">
         <el-form-item label="公司名称" prop="name">
           <el-input v-model="companyForm.name" placeholder="请输入公司名称" />
         </el-form-item>
@@ -81,7 +103,7 @@
           <el-button type="primary" @click="saveCompany">确定</el-button>
         </span>
       </template>
-    </el-dialog>
+    </ResponsiveDialog>
   </div>
 </template>
 
@@ -91,6 +113,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import * as XLSX from 'xlsx'
 import { formatDateTime } from '@/utils/utils.js'
 import { useIsMobile } from '@/composables/useIsMobile.js'
+import ResponsiveDialog from '@/components/ResponsiveDialog.vue'
 import api from '../../../services/api'
 
 const loading = ref(false)
@@ -293,7 +316,7 @@ const handleCurrentChange = (page) => {
 }
 
 .table-container {
-  padding: 0;
+  padding: 0 20px;
 }
 
 .pagination-container {

@@ -30,30 +30,30 @@
       </div>
 
       <div class="table-container">
-        <el-table :data="authList" style="width: 100%" v-loading="loading" stripe>
-          <el-table-column label="用户" min-width="160" align="center" :show-overflow-tooltip="true">
+        <el-table :data="authList" style="width: 100%" v-loading="loading && authList.length > 0" stripe>
+          <el-table-column label="用户" min-width="160" align="left" :show-overflow-tooltip="true">
             <template #default="scope">
               <div>{{ scope.row.username || '-' }}</div>
             </template>
           </el-table-column>
-          <el-table-column prop="email" label="邮箱" min-width="180" align="center" :show-overflow-tooltip="true">
+          <el-table-column prop="email" label="邮箱" min-width="180" align="left" :show-overflow-tooltip="true">
             <template #default="scope">
               {{ scope.row.email || '-' }}
             </template>
           </el-table-column>
-          <el-table-column prop="productName" label="商品" min-width="120" align="center"
+          <el-table-column prop="productName" label="商品" min-width="120" align="left"
             :show-overflow-tooltip="true">
             <template #default="scope">
               {{ scope.row.productName || '-' }}
             </template>
           </el-table-column>
-          <el-table-column prop="specName" label="规格" min-width="100" align="center"
+          <el-table-column prop="specName" label="规格" min-width="100" align="left"
             :show-overflow-tooltip="true">
             <template #default="scope">
               {{ scope.row.specName || '-' }}
             </template>
           </el-table-column>
-          <el-table-column label="卡密" min-width="180" align="center"
+          <el-table-column label="卡密" min-width="180" align="left"
             :show-overflow-tooltip="true">
             <template #default="scope">
               <span v-if="scope.row.cardKey" class="card-key-text" @click="copyCardKey(scope.row.cardKey)">{{ scope.row.cardKey }}</span>
@@ -81,29 +81,45 @@
           </el-table-column>
           <el-table-column label="操作" min-width="180" fixed="right" align="center">
             <template #default="scope">
-              <el-button v-if="scope.row.status === 1" link size="default" type="warning"
-                @click="revokeAuth(scope.row)">吊销</el-button>
-              <el-button v-else link size="default" type="success" @click="restoreAuth(scope.row)">恢复</el-button>
-              <el-button link size="default" @click="editAuth(scope.row)">编辑</el-button>
-              <el-button link size="default" type="danger" @click="deleteAuth(scope.row)">删除</el-button>
+              <template v-if="!isMobile">
+                <el-button v-if="scope.row.status === 1" link size="default" type="warning"
+                  @click="revokeAuth(scope.row)">吊销</el-button>
+                <el-button v-else link size="default" type="success" @click="restoreAuth(scope.row)">恢复</el-button>
+                <el-button link size="default" @click="editAuth(scope.row)">编辑</el-button>
+                <el-button link size="default" type="danger" @click="deleteAuth(scope.row)">删除</el-button>
+              </template>
+              <template v-else>
+                <el-dropdown trigger="click">
+                  <el-button link size="default">更多</el-button>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item v-if="scope.row.status === 1" @click="revokeAuth(scope.row)">吊销</el-dropdown-item>
+                      <el-dropdown-item v-else @click="restoreAuth(scope.row)">恢复</el-dropdown-item>
+                      <el-dropdown-item @click="editAuth(scope.row)">编辑</el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
+                <el-button link size="default" type="danger" @click="deleteAuth(scope.row)">删除</el-button>
+              </template>
             </template>
           </el-table-column>
 
           <template #empty>
-            <el-empty description="暂无授权数据" :image-size="120" />
+            <el-skeleton v-if="loading" :rows="6" animated />
+            <el-empty v-else description="暂无授权数据" :image-size="120" />
           </template>
         </el-table>
       </div>
 
       <div class="pagination-container">
-        <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :page-sizes="[10, 20, 50, 100]"
-          layout="total, sizes, prev, pager, next, jumper" :total="total" @size-change="handleSizeChange"
+        <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :page-sizes="[10, 50, 100]"
+          :layout="isMobile ? 'total, prev, pager, next' : 'total, sizes, prev, pager, next, jumper'" :total="total" @size-change="handleSizeChange"
           @current-change="handleCurrentChange" />
       </div>
     </el-card>
 
-    <el-dialog v-model="showDialog" :title="editingAuth ? '编辑授权' : '添加授权'" :width="isMobile ? '90%' : '520px'">
-      <el-form :model="authForm" :rules="authRules" ref="authFormRef" label-width="90px">
+    <ResponsiveDialog v-model="showDialog" :title="editingAuth ? '编辑授权' : '添加授权'" :width="isMobile ? '90%' : '520px'">
+      <el-form :model="authForm" :rules="authRules" ref="authFormRef" :label-width="isMobile ? '70px' : '90px'" :label-position="isMobile ? 'top' : 'left'">
         <template v-if="!editingAuth">
           <el-form-item label="用户" prop="userId">
             <el-select v-model="authForm.userId" filterable placeholder="选择用户" style="width: 100%">
@@ -137,7 +153,7 @@
           <el-button type="primary" @click="saveAuth">确定</el-button>
         </span>
       </template>
-    </el-dialog>
+    </ResponsiveDialog>
   </div>
 </template>
 
@@ -147,6 +163,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import api from '../../services/api'
 import { formatDateTime } from '@/utils/utils.js'
 import { useIsMobile } from '@/composables/useIsMobile.js'
+import ResponsiveDialog from '@/components/ResponsiveDialog.vue'
 
 const copyCardKey = async (cardKey) => {
   try {

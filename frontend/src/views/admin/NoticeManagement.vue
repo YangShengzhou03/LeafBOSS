@@ -8,27 +8,44 @@
       </div>
 
       <el-table :data="notices" stripe style="width: 100%">
-        <el-table-column prop="productName" label="商品" width="120" :show-overflow-tooltip="true" />
-        <el-table-column prop="content" label="内容" show-overflow-tooltip />
-        <el-table-column prop="level" label="级别" width="100">
+        <el-table-column prop="productName" label="商品" width="120" align="left" :show-overflow-tooltip="true" />
+        <el-table-column prop="content" label="内容" align="left" show-overflow-tooltip />
+        <el-table-column prop="level" label="级别" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="noticeLevelType(row.level)">{{ noticeLevelText(row.level) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="创建时间" width="180">
+        <el-table-column label="创建时间" width="180" align="center">
           <template #default="{ row }">{{ (row.createdAt || '').replace('T', ' ') }}</template>
         </el-table-column>
         <el-table-column label="操作" min-width="180" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button type="primary" link @click="editNotice(row)">编辑</el-button>
-            <el-button type="danger" link @click="deleteNotice(row.id)">删除</el-button>
+            <template v-if="!isMobile">
+              <el-button type="primary" link @click="editNotice(row)">编辑</el-button>
+              <el-button type="danger" link @click="deleteNotice(row.id)">删除</el-button>
+            </template>
+            <template v-else>
+              <el-dropdown trigger="click">
+                <el-button link size="default">更多</el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item @click="editNotice(row)">编辑</el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+              <el-button type="danger" link @click="deleteNotice(row.id)">删除</el-button>
+            </template>
           </template>
         </el-table-column>
+
+        <template #empty>
+          <el-empty description="暂无通知数据" :image-size="120" />
+        </template>
       </el-table>
     </el-card>
 
-    <el-dialog v-model="dialogVisible" :title="editingId ? '编辑通知' : '新建通知'" width="500px">
-      <el-form :model="form" label-width="80px">
+    <ResponsiveDialog v-model="dialogVisible" :title="editingId ? '编辑通知' : '新建通知'" :width="isMobile ? '90%' : '500px'">
+      <el-form :model="form" :label-width="isMobile ? '60px' : '80px'" :label-position="isMobile ? 'top' : 'left'">
         <el-form-item label="商品">
           <el-select v-model="form.productName" placeholder="请选择商品或受众">
             <el-option-group label="按受众">
@@ -58,13 +75,17 @@
         <el-button @click="dialogVisible = false">取消</el-button>
         <el-button type="primary" @click="createNotice">确定</el-button>
       </template>
-    </el-dialog>
+    </ResponsiveDialog>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { useIsMobile } from '@/composables/useIsMobile.js'
+import ResponsiveDialog from '@/components/ResponsiveDialog.vue'
+
+const isMobile = useIsMobile()
 import api from '@/services/api.js'
 
 const notices = ref([])

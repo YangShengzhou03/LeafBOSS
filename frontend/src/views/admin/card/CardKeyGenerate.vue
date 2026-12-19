@@ -2,7 +2,7 @@
   <div class="admin-cardkey-generate">
     <el-card class="generate-card" shadow="never" :body-style="{ padding: '20px' }">
 
-      <el-form :model="generateForm" label-width="80px" :label-position="isMobile ? 'top' : 'left'">
+      <el-form :model="generateForm" :label-width="isMobile ? '60px' : '80px'" :label-position="isMobile ? 'top' : 'left'">
         <el-row :gutter="16">
           <el-col :xs="24" :sm="12" :md="4">
             <el-form-item label="生成数量">
@@ -78,20 +78,20 @@
 
         <el-table :data="paginatedKeys" border stripe class="result-table">
           <el-table-column type="index" label="序号" width="80" align="center" />
-          <el-table-column prop="key" label="卡密代码" min-width="220" align="center">
+          <el-table-column prop="key" label="卡密代码" min-width="220" align="left">
             <template #default="{ row }">
               <span class="key-text clickable" @click="copyCardKey(row.key)" :title="'点击复制: ' + row.key">
                 {{ maskCardKey(row.key) }}
               </span>
             </template>
           </el-table-column>
-          <el-table-column prop="productName" label="商品" width="120" align="center" :show-overflow-tooltip="true" />
-          <el-table-column prop="specName" label="规格" width="120" align="center" :show-overflow-tooltip="true" />
+          <el-table-column prop="productName" label="商品" width="120" align="left" :show-overflow-tooltip="true" />
+          <el-table-column prop="specName" label="规格" width="120" align="left" :show-overflow-tooltip="true" />
         </el-table>
 
         <div class="pagination-container" v-if="generatedKeys.length > 10">
-          <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :page-sizes="[10, 20, 50, 100]"
-            :total="generatedKeys.length" layout="total, sizes, prev, pager, next, jumper"
+          <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :page-sizes="[10, 50, 100]"
+            :total="generatedKeys.length" :layout="isMobile ? 'total, prev, pager, next' : 'total, sizes, prev, pager, next, jumper'"
             @size-change="handleSizeChange" @current-change="handleCurrentChange" />
         </div>
       </div>

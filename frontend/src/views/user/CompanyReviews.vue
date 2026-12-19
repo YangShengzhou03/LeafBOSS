@@ -17,9 +17,9 @@
         </el-input>
       </div>
 
-      <el-table :data="reviews" v-loading="loading" style="width: 100%">
-        <el-table-column prop="content" label="评论内容" min-width="250" :show-overflow-tooltip="true" />
-        <el-table-column prop="companyName" label="公司" width="140" :show-overflow-tooltip="true" />
+      <el-table :data="reviews" v-loading="loading && reviews.length > 0" style="width: 100%">
+        <el-table-column prop="content" label="评论内容" min-width="250" align="left" :show-overflow-tooltip="true" />
+        <el-table-column prop="companyName" label="公司" width="140" align="left" :show-overflow-tooltip="true" />
         <el-table-column label="投票" width="160" align="center">
           <template #default="{ row }">
             <div class="vote-cell">
@@ -49,20 +49,21 @@
         </el-table-column>
 
         <template #empty>
-          <el-empty description="暂无评论" :image-size="120" />
+          <el-skeleton v-if="loading" :rows="6" animated />
+          <el-empty v-else description="暂无评论" :image-size="120" />
         </template>
       </el-table>
 
       <div class="pagination-container">
-        <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :page-sizes="[10, 20, 50]"
-          :total="total" layout="total, sizes, prev, pager, next" @size-change="handleSizeChange"
+        <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :page-sizes="[10, 50, 100]"
+          :total="total" :layout="isMobile ? 'total, prev, pager, next' : 'total, sizes, prev, pager, next'" @size-change="handleSizeChange"
           @current-change="handleCurrentChange" />
       </div>
     </el-card>
 
     <!-- 提交评论弹窗 -->
-    <el-dialog v-model="showSubmitDialog" title="提交评论" :width="isMobile ? '90%' : '500px'">
-      <el-form :model="reviewForm" :rules="reviewRules" ref="reviewFormRef" label-width="80px">
+    <ResponsiveDialog v-model="showSubmitDialog" title="提交评论" :width="isMobile ? '90%' : '500px'">
+      <el-form :model="reviewForm" :rules="reviewRules" ref="reviewFormRef" :label-width="isMobile ? '60px' : '80px'" :label-position="isMobile ? 'top' : 'left'">
         <el-form-item label="公司名称" prop="company_name">
           <el-input v-model="reviewForm.company_name" placeholder="请输入公司名称" />
         </el-form-item>
@@ -74,7 +75,7 @@
         <el-button @click="showSubmitDialog = false">取消</el-button>
         <el-button type="primary" @click="handleSubmit">提交</el-button>
       </template>
-    </el-dialog>
+    </ResponsiveDialog>
   </div>
 </template>
 
@@ -83,6 +84,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { formatDateTime } from '@/utils/utils.js'
 import { useIsMobile } from '@/composables/useIsMobile.js'
+import ResponsiveDialog from '@/components/ResponsiveDialog.vue'
 import api from '../../services/api'
 
 const loading = ref(false)

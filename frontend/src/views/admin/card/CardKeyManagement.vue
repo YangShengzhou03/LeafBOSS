@@ -43,7 +43,7 @@
       </div>
 
       <div class="table-container">
-        <el-table :data="cardKeys" style="width: 100%" stripe v-loading="loading">
+        <el-table :data="cardKeys" style="width: 100%" stripe v-loading="loading && cardKeys.length > 0">
           <el-table-column prop="cardKey" label="卡密代码" min-width="200" align="left" :show-overflow-tooltip="true">
             <template #default="scope">
               <span class="cardkey-code" @click="copyCardKey(scope.row.cardKey)" style="cursor: pointer;">{{
@@ -62,7 +62,7 @@
               <span class="product-spec">{{ scope.row.productSpec || '未设置' }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="agentName" label="代理商" width="140" align="center" :show-overflow-tooltip="true">
+          <el-table-column prop="agentName" label="代理商" width="140" align="left" :show-overflow-tooltip="true">
             <template #default="scope">
               <span class="time-text">{{ scope.row.agentName || '官方' }}</span>
             </template>
@@ -79,31 +79,54 @@
           </el-table-column>
           <el-table-column label="操作" min-width="180" fixed="right" align="center" v-if="isAdmin">
             <template #default="scope">
-              <el-button link size="default" :type="scope.row.status === '已禁用' ? 'primary' : 'warning'"
-                @click="handleToggleCardKey(scope.row)">
-                {{ scope.row.status === '已禁用' ? '启用' : '禁用' }}
-              </el-button>
-              <el-popconfirm
-                title="确定删除该卡密吗？"
-                confirm-button-text="确定"
-                cancel-button-text="取消"
-                @confirm="handleDeleteCardKey(scope.row)">
-                <template #reference>
-                  <el-button link size="default" type="danger">删除</el-button>
-                </template>
-              </el-popconfirm>
+              <template v-if="!isMobile">
+                <el-button link size="default" :type="scope.row.status === '已禁用' ? 'primary' : 'warning'"
+                  @click="handleToggleCardKey(scope.row)">
+                  {{ scope.row.status === '已禁用' ? '启用' : '禁用' }}
+                </el-button>
+                <el-popconfirm
+                  title="确定删除该卡密吗？"
+                  confirm-button-text="确定"
+                  cancel-button-text="取消"
+                  @confirm="handleDeleteCardKey(scope.row)">
+                  <template #reference>
+                    <el-button link size="default" type="danger">删除</el-button>
+                  </template>
+                </el-popconfirm>
+              </template>
+              <template v-else>
+                <el-dropdown trigger="click">
+                  <el-button link size="default">更多</el-button>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item v-if="scope.row.status === '已禁用'" @click="handleToggleCardKey(scope.row)">启用</el-dropdown-item>
+                      <el-dropdown-item v-else @click="handleToggleCardKey(scope.row)">禁用</el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
+                <el-popconfirm
+                  title="确定删除该卡密吗？"
+                  confirm-button-text="确定"
+                  cancel-button-text="取消"
+                  @confirm="handleDeleteCardKey(scope.row)">
+                  <template #reference>
+                    <el-button link size="default" type="danger">删除</el-button>
+                  </template>
+                </el-popconfirm>
+              </template>
             </template>
           </el-table-column>
 
           <template #empty>
-            <el-empty description="暂无卡密数据" :image-size="120" />
+            <el-skeleton v-if="loading" :rows="6" animated />
+            <el-empty v-else description="暂无卡密数据" :image-size="120" />
           </template>
         </el-table>
       </div>
 
       <div class="pagination-container">
-        <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :page-sizes="[10, 20, 50, 100]"
-          layout="total, sizes, prev, pager, next, jumper" :total="total" @size-change="handleSizeChange"
+        <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :page-sizes="[10, 50, 100]"
+          :layout="isMobile ? 'total, prev, pager, next' : 'total, sizes, prev, pager, next, jumper'" :total="total" @size-change="handleSizeChange"
           @current-change="handleCurrentChange" />
       </div>
     </el-card>
@@ -116,8 +139,10 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import api from '@/services/api.js'
 import { maskCardKey, formatDateTime } from '@/utils/utils.js'
 import store from '@/utils/store.js'
+import { useIsMobile } from '@/composables/useIsMobile.js'
 
 const loading = ref(false)
+const isMobile = useIsMobile()
 const isAdmin = computed(() => store.state.isAdmin)
 
 onMounted(() => {

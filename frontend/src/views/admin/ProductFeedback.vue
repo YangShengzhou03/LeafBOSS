@@ -2,14 +2,18 @@
   <div class="product-feedback">
     <el-card shadow="never" :body-style="{ padding: '20px' }">
       <el-table :data="feedbacks" stripe style="width: 100%">
-        <el-table-column prop="userName" label="用户" width="120" :show-overflow-tooltip="true" />
-        <el-table-column prop="content" label="反馈内容" show-overflow-tooltip />
-        <el-table-column prop="createdAt" label="反馈时间" width="180" />
+        <el-table-column prop="userName" label="用户" width="120" align="left" :show-overflow-tooltip="true" />
+        <el-table-column prop="content" label="反馈内容" align="left" show-overflow-tooltip />
+        <el-table-column prop="createdAt" label="反馈时间" width="180" align="center" />
         <el-table-column label="操作" min-width="120" fixed="right" align="center">
           <template #default="{ row }">
             <el-button type="danger" link @click="deleteFeedback(row.id)">删除</el-button>
           </template>
         </el-table-column>
+
+        <template #empty>
+          <el-empty description="暂无反馈数据" :image-size="120" />
+        </template>
       </el-table>
     </el-card>
   </div>

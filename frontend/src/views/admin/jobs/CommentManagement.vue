@@ -18,12 +18,12 @@
       </div>
 
       <div class="table-container">
-        <el-table :data="comments" v-loading="loading" style="width: 100%"
+        <el-table :data="comments" v-loading="loading && comments.length > 0" style="width: 100%"
           :row-key="row => row.id">
-          <el-table-column prop="companyName" label="公司" min-width="160" :show-overflow-tooltip="true" />
-          <el-table-column prop="content" label="评论内容" min-width="300" :show-overflow-tooltip="true" />
-          <el-table-column prop="username" label="用户名" min-width="120" :show-overflow-tooltip="true" />
-          <el-table-column prop="email" label="邮箱" min-width="180" :show-overflow-tooltip="true" />
+          <el-table-column prop="companyName" label="公司" min-width="160" align="left" :show-overflow-tooltip="true" />
+          <el-table-column prop="content" label="评论内容" min-width="300" align="left" :show-overflow-tooltip="true" />
+          <el-table-column prop="username" label="用户名" min-width="120" align="left" :show-overflow-tooltip="true" />
+          <el-table-column prop="email" label="邮箱" min-width="180" align="left" :show-overflow-tooltip="true" />
           <el-table-column label="投票" width="140" align="center">
             <template #default="scope">
               <span class="vote-cell">
@@ -52,20 +52,21 @@
           </el-table-column>
 
           <template #empty>
-            <el-empty description="暂无评论数据" :image-size="120" />
+            <el-skeleton v-if="loading" :rows="6" animated />
+            <el-empty v-else description="暂无评论数据" :image-size="120" />
           </template>
         </el-table>
       </div>
 
       <div class="pagination-container">
-        <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :page-sizes="[10, 20, 50, 100]"
-          :total="total" layout="total, sizes, prev, pager, next, jumper" @size-change="handleSizeChange"
+        <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :page-sizes="[10, 50, 100]"
+          :total="total" :layout="isMobile ? 'total, prev, pager, next' : 'total, sizes, prev, pager, next, jumper'" @size-change="handleSizeChange"
           @current-change="handleCurrentChange" />
       </div>
     </el-card>
 
     <!-- 导入弹窗 -->
-    <el-dialog v-model="showImportDialog" title="导入评论" width="480px" :close-on-click-modal="false">
+    <ResponsiveDialog v-model="showImportDialog" title="导入评论" :width="isMobile ? '90%' : '480px'" :close-on-click-modal="false">
       <div class="import-dialog">
         <div class="download-template">
           <el-link type="primary" @click="handleDownloadTemplate" :underline="false">
@@ -82,10 +83,10 @@
           </template>
         </el-upload>
       </div>
-    </el-dialog>
+    </ResponsiveDialog>
 
     <!-- 导入结果 -->
-    <el-dialog v-model="showImportResult" title="导入结果" width="450px">
+    <ResponsiveDialog v-model="showImportResult" title="导入结果" :width="isMobile ? '90%' : '450px'">
       <div v-if="importResult">
         <el-result icon="success" :title="`成功导入 ${importResult.successCount} 条`"
           v-if="importResult.skipCount === 0">
@@ -107,13 +108,17 @@
           </div>
         </template>
       </div>
-    </el-dialog>
+    </ResponsiveDialog>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
+import { useIsMobile } from '@/composables/useIsMobile.js'
+import ResponsiveDialog from '@/components/ResponsiveDialog.vue'
+
+const isMobile = useIsMobile()
 import { UploadFilled, Download } from '@element-plus/icons-vue'
 import * as XLSX from 'xlsx'
 import { formatDateTime } from '@/utils/utils.js'
@@ -276,7 +281,7 @@ const handleCurrentChange = (page) => {
 }
 
 .table-container {
-  padding: 0;
+  padding: 0 20px;
 }
 
 .vote-cell {

@@ -21,14 +21,14 @@
             <el-button @click="resetFilter">重置</el-button>
             <div class="flex-grow" v-if="!isMobile"></div>
             <el-button type="danger" @click="clearLogs" :loading="clearing">
-              清空日志
+              清空
             </el-button>
           </el-col>
         </el-row>
       </div>
 
       <div class="table-container">
-        <el-table v-loading="loading" :data="logs" style="width: 100%" @row-click="viewLogDetail">
+        <el-table v-loading="loading && logs.length > 0" :data="logs" style="width: 100%" @row-click="viewLogDetail">
           <el-table-column prop="operationType" label="操作类型" width="150" align="center">
             <template #default="{ row }">
               <el-tag :type="getLevelType(row.operationType)" size="default">
@@ -36,7 +36,7 @@
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="description" label="操作内容" min-width="200" show-overflow-tooltip />
+          <el-table-column prop="description" label="操作内容" min-width="200" align="left" show-overflow-tooltip />
           <el-table-column prop="ipAddress" label="IP地址" width="220" align="center" :show-overflow-tooltip="true">
             <template #default="{ row }">
               {{ formatIpWithRegion(row.ipAddress, row.ipRegion) }}
@@ -49,19 +49,20 @@
           </el-table-column>
 
           <template #empty>
-            <el-empty description="暂无日志数据" :image-size="120" />
+            <el-skeleton v-if="loading" :rows="6" animated />
+            <el-empty v-else description="暂无日志数据" :image-size="120" />
           </template>
         </el-table>
       </div>
 
       <div class="pagination-container">
-        <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :page-sizes="[10, 20, 50, 100]"
-          :total="totalLogs" layout="total, sizes, prev, pager, next, jumper" @size-change="handleSizeChange"
+        <el-pagination v-model:current-page="currentPage" v-model:page-size="pageSize" :page-sizes="[10, 50, 100]"
+          :total="totalLogs" :layout="isMobile ? 'total, prev, pager, next' : 'total, sizes, prev, pager, next, jumper'" @size-change="handleSizeChange"
           @current-change="handleCurrentChange" />
       </div>
     </el-card>
 
-    <el-dialog v-model="showLogDetail" title="日志详情" :width="isMobile ? '90%' : '500px'">
+    <ResponsiveDialog v-model="showLogDetail" title="日志详情" :width="isMobile ? '90%' : '500px'">
       <div v-if="selectedLog">
         <el-descriptions :column="isMobile ? 1 : 2" border>
           <el-descriptions-item label="操作">
@@ -74,7 +75,7 @@
           <el-descriptions-item label="操作内容" :span="isMobile ? 1 : 2">{{ selectedLog.description }}</el-descriptions-item>
         </el-descriptions>
       </div>
-    </el-dialog>
+    </ResponsiveDialog>
   </div>
 </template>
 
@@ -84,6 +85,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import api from '../../services/api'
 import { formatDateTime } from '@/utils/utils.js'
 import { useIsMobile } from '@/composables/useIsMobile.js'
+import ResponsiveDialog from '@/components/ResponsiveDialog.vue'
 
 const loading = ref(false)
 const clearing = ref(false)
