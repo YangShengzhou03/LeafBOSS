@@ -13,6 +13,7 @@
             <a :href="row.downloadUrl" target="_blank" rel="noopener">{{ row.downloadUrl }}</a>
           </template>
         </el-table-column>
+        <el-table-column prop="md5Hash" label="MD5" width="200" show-overflow-tooltip />
         <el-table-column prop="releaseNotes" label="更新说明" show-overflow-tooltip />
         <el-table-column label="强制更新" width="100">
           <template #default="{ row }">
@@ -50,6 +51,9 @@
         <el-form-item label="下载链接" prop="downloadUrl">
           <el-input v-model="form.downloadUrl" placeholder="https:// 开头的 OSS 安装包地址" />
         </el-form-item>
+        <el-form-item label="MD5" prop="md5Hash">
+          <el-input v-model="form.md5Hash" placeholder="选填，32 位安装包 MD5 校验值" maxlength="32" />
+        </el-form-item>
         <el-form-item label="更新说明" prop="releaseNotes">
           <el-input v-model="form.releaseNotes" type="textarea" :rows="4" :placeholder="DEFAULT_RELEASE_NOTES" />
         </el-form-item>
@@ -76,7 +80,7 @@ const dialogVisible = ref(false)
 const editingId = ref(null)
 const formRef = ref(null)
 const DEFAULT_RELEASE_NOTES = '修复已知问题，优化功能体验，提升运行稳定性'
-const form = ref({ productName: '', version: '', downloadUrl: '', releaseNotes: DEFAULT_RELEASE_NOTES, forceUpdate: false })
+const form = ref({ productName: '', version: '', downloadUrl: '', md5Hash: '', releaseNotes: DEFAULT_RELEASE_NOTES, forceUpdate: false })
 
 // 语义化版本比较：逐段按数字比较，相等返回 0
 const compareVersion = (a, b) => {
@@ -111,10 +115,17 @@ const validateDownloadUrl = (rule, value, callback) => {
   callback()
 }
 
+const validateMd5 = (rule, value, callback) => {
+  if (!value) return callback()
+  if (!/^[0-9a-fA-F]{32}$/.test(value.trim())) return callback(new Error('MD5 应为 32 位十六进制字符'))
+  callback()
+}
+
 const rules = {
   productName: [{ required: true, message: '请选择应用', trigger: 'change' }],
   version: [{ required: true, validator: validateVersion, trigger: 'blur' }],
-  downloadUrl: [{ required: true, validator: validateDownloadUrl, trigger: 'blur' }]
+  downloadUrl: [{ required: true, validator: validateDownloadUrl, trigger: 'blur' }],
+  md5Hash: [{ validator: validateMd5, trigger: 'blur' }]
 }
 
 const loadVersions = async () => {
@@ -137,7 +148,7 @@ const loadProducts = async () => {
 
 const resetForm = () => {
   editingId.value = null
-  form.value = { productName: '', version: '', downloadUrl: '', releaseNotes: DEFAULT_RELEASE_NOTES, forceUpdate: false }
+  form.value = { productName: '', version: '', downloadUrl: '', md5Hash: '', releaseNotes: DEFAULT_RELEASE_NOTES, forceUpdate: false }
   formRef.value?.clearValidate()
 }
 
@@ -152,6 +163,7 @@ const openEdit = (row) => {
     productName: row.productName,
     version: row.version,
     downloadUrl: row.downloadUrl,
+    md5Hash: row.md5Hash || '',
     releaseNotes: row.releaseNotes || DEFAULT_RELEASE_NOTES,
     forceUpdate: !!row.forceUpdate
   }

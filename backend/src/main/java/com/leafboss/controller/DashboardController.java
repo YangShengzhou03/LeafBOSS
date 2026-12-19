@@ -2,6 +2,7 @@ package com.leafboss.controller;
 
 import com.leafboss.common.Result;
 import com.leafboss.entity.CardKey;
+import com.leafboss.entity.User;
 import com.leafboss.service.CardKeyService;
 import com.leafboss.service.DashboardService;
 import com.leafboss.service.UserService;
@@ -11,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -38,6 +41,12 @@ public class DashboardController {
         stats.put("totalCardKeys", (int) totalCardKeys);
         stats.put("activationRate", totalCardKeys > 0 ? Math.round(activatedKeys * 10000.0 / totalCardKeys) / 100.0 : 0.0);
         stats.put("userCount", (int) userService.count());
+
+        LocalDateTime startOfToday = LocalDate.now().atStartOfDay();
+        long yesterdayUsers = userService.lambdaQuery()
+                .between(User::getRegisteredAt, startOfToday.minusDays(1), startOfToday)
+                .count();
+        stats.put("yesterdayUserCount", (int) yesterdayUsers);
 
         return Result.success(stats);
     }

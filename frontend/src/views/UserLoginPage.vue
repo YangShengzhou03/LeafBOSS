@@ -33,12 +33,6 @@
             </el-form-item>
 
             <el-form-item>
-              <div class="remember-admin-row">
-                <el-link type="info" @click="goToAdminLogin">管理员入口</el-link>
-              </div>
-            </el-form-item>
-
-            <el-form-item>
               <el-button type="primary" class="submit-btn" @click="handleLogin" style="width: 100%">
                 登录
               </el-button>
@@ -198,10 +192,6 @@ const forgotRules = {
   ]
 }
 
-
-const goToAdminLogin = () => {
-  router.push('/admin-login')
-}
 
 const handleLogin = async () => {
   try {
@@ -513,13 +503,6 @@ const handleForgotPassword = async () => {
   font-weight: 400;
   border-radius: 4px;
   margin-top: 8px;
-}
-
-.remember-admin-row {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  width: 100%;
 }
 
 .form-footer {

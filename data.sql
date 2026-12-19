@@ -200,6 +200,7 @@ CREATE TABLE IF NOT EXISTS app_versions (
     product_name VARCHAR(100) NOT NULL COMMENT '应用标识（对应商品名称）',
     version VARCHAR(20) NOT NULL COMMENT '版本号，如 1.2.0',
     download_url VARCHAR(500) NOT NULL COMMENT '安装包下载链接（OSS对象存储）',
+    md5_hash VARCHAR(32) DEFAULT NULL COMMENT '安装包 MD5 校验值（32位小写十六进制）',
     release_notes TEXT COMMENT '更新说明',
     force_update TINYINT NOT NULL DEFAULT 0 COMMENT '是否强制更新 1是 0否',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '发布时间',

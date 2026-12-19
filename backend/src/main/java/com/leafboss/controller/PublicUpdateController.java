@@ -51,6 +51,7 @@ public class PublicUpdateController {
         data.put("latestVersion", latest.getVersion());
         data.put("currentVersion", currentVersion);
         data.put("downloadUrl", latest.getDownloadUrl());
+        data.put("md5Hash", latest.getMd5Hash());
         data.put("releaseNotes", latest.getReleaseNotes());
         data.put("forceUpdate", Boolean.TRUE.equals(latest.getForceUpdate()));
         data.put("publishedAt", latest.getCreatedAt());

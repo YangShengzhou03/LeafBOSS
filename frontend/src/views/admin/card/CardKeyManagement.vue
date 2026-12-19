@@ -327,7 +327,7 @@ const loadAgents = async () => {
 }
 
 .table-container {
-  padding: 0;
+  padding: 0 20px;
 }
 
 .cardkey-code {

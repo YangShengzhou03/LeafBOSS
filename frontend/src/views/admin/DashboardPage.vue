@@ -15,7 +15,11 @@
 
       <el-row :gutter="16">
         <el-col :xs="12" :sm="8" :lg="4" class="stat-col" id="tour-stat-users">
-          <el-statistic title="用户数" :value="stats.userCount" />
+          <el-statistic title="用户数" :value="stats.userCount">
+            <template #suffix>
+              <span class="trend-text">较昨日 +{{ stats.yesterdayUserCount }}</span>
+            </template>
+          </el-statistic>
         </el-col>
         <el-col :xs="12" :sm="8" :lg="4" class="stat-col" id="tour-stat-remaining">
           <el-statistic title="剩余卡密" :value="stats.cardKeyCount" />
@@ -170,7 +174,7 @@ const stats = ref({
   dailySales: 0, dailyRevenue: 0,
   lastMonthRevenue: 0, lastWeekRevenue: 0,
   yesterdaySales: 0, yesterdayRevenue: 0,
-  userCount: 0
+  userCount: 0, yesterdayUserCount: 0
 })
 
 const loading = ref(false)
@@ -341,7 +345,8 @@ const loadDashboardData = async () => {
         lastWeekRevenue: data.lastWeekRevenue || 0,
         yesterdaySales: data.yesterdaySales || 0,
         yesterdayRevenue: data.yesterdayRevenue || 0,
-        userCount: data.userCount || 0
+        userCount: data.userCount || 0,
+        yesterdayUserCount: data.yesterdayUserCount || 0
       }
       await Promise.all([
         loadSpecDistribution(),
@@ -365,7 +370,7 @@ const loadDashboardData = async () => {
 }
 
 const resetAllData = () => {
-  stats.value = { cardKeyCount: 0, totalCardKeys: 0, activationRate: 0, stockValue: 0, monthlyRevenue: 0, weeklyRevenue: 0, dailySales: 0, dailyRevenue: 0, lastMonthRevenue: 0, lastWeekRevenue: 0, yesterdaySales: 0, yesterdayRevenue: 0, userCount: 0 }
+  stats.value = { cardKeyCount: 0, totalCardKeys: 0, activationRate: 0, stockValue: 0, monthlyRevenue: 0, weeklyRevenue: 0, dailySales: 0, dailyRevenue: 0, lastMonthRevenue: 0, lastWeekRevenue: 0, yesterdaySales: 0, yesterdayRevenue: 0, userCount: 0, yesterdayUserCount: 0 }
   specDistribution.value = []
   todaySalesDistribution.value = []
   dailyTrend.value = []

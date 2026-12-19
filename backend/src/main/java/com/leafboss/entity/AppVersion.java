@@ -18,6 +18,9 @@ public class AppVersion {
     @TableField("download_url")
     private String downloadUrl;
 
+    @TableField("md5_hash")
+    private String md5Hash;
+
     @TableField("release_notes")
     private String releaseNotes;
 
@@ -35,6 +38,8 @@ public class AppVersion {
     public void setVersion(String version) { this.version = version; }
     public String getDownloadUrl() { return downloadUrl; }
     public void setDownloadUrl(String downloadUrl) { this.downloadUrl = downloadUrl; }
+    public String getMd5Hash() { return md5Hash; }
+    public void setMd5Hash(String md5Hash) { this.md5Hash = md5Hash; }
     public String getReleaseNotes() { return releaseNotes; }
     public void setReleaseNotes(String releaseNotes) { this.releaseNotes = releaseNotes; }
     public Boolean getForceUpdate() { return forceUpdate; }

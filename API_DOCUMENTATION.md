@@ -415,6 +415,7 @@
 | productName | string | 是 | 应用标识（对应商品名称） |
 | version | string | 是 | 版本号，必须为 `x.y.z` 格式（如 `1.2.0`），且不得低于该应用已发布的最高版本，同应用内唯一 |
 | downloadUrl | string | 是 | 安装包下载链接，必须以 `https://` 开头 |
+| md5Hash | string | 否 | 安装包 MD5 校验值，选填；填写时必须为 32 位十六进制字符，存储时统一转为小写 |
 | releaseNotes | string | 否 | 更新说明，为空时自动写入默认文案「修复已知问题，优化功能体验，提升运行稳定性」 |
 | forceUpdate | boolean | 否 | 是否强制更新，默认 `false` |
 | createdAt | datetime | - | 发布时间（服务端生成） |
@@ -425,6 +426,7 @@
   "productName": "xxx助手",
   "version": "1.3.0",
   "downloadUrl": "https://oss.example.com/app/xxx-1.3.0.exe",
+  "md5Hash": "d41d8cd98f00b204e9800998ecf8427e",
   "releaseNotes": "修复已知问题，优化功能体验，提升运行稳定性",
   "forceUpdate": false
 }
@@ -439,6 +441,7 @@
     "latestVersion": "1.3.0",
     "currentVersion": "1.2.0",
     "downloadUrl": "https://oss.example.com/app/xxx-1.3.0.exe",
+    "md5Hash": "d41d8cd98f00b204e9800998ecf8427e",
     "releaseNotes": "修复已知问题，优化功能体验，提升运行稳定性",
     "forceUpdate": false,
     "publishedAt": "2026-10-25T12:00:00"

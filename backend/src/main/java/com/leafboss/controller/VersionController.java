@@ -94,6 +94,7 @@ public class VersionController {
         existing.setProductName(version.getProductName());
         existing.setVersion(version.getVersion());
         existing.setDownloadUrl(version.getDownloadUrl());
+        existing.setMd5Hash(version.getMd5Hash());
         existing.setReleaseNotes(version.getReleaseNotes());
         existing.setForceUpdate(version.getForceUpdate());
         appVersionMapper.updateById(existing);
@@ -126,6 +127,15 @@ public class VersionController {
         }
         if (!version.getDownloadUrl().startsWith("https://")) {
             return "下载链接必须以 https:// 开头";
+        }
+        String md5 = version.getMd5Hash() == null ? null : version.getMd5Hash().trim();
+        if (md5 != null && !md5.isEmpty()) {
+            if (!md5.matches("[0-9a-fA-F]{32}")) {
+                return "MD5 校验值应为 32 位十六进制字符";
+            }
+            version.setMd5Hash(md5.toLowerCase());
+        } else {
+            version.setMd5Hash(null);
         }
         // 更新说明为空时自动预设默认文案
         if (version.getReleaseNotes() == null || version.getReleaseNotes().isBlank()) {

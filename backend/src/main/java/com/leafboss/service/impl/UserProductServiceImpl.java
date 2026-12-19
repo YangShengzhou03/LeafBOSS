@@ -105,11 +105,6 @@ public class UserProductServiceImpl extends ServiceImpl<UserProductMapper, UserP
     }
 
     @Override
-    public IPage<UserProductDTO> getUserProductListWithDetails(Page<UserProduct> pageParam, String keyword, Integer status) {
-        return getUserProductListWithDetails(pageParam, keyword, status, null);
-    }
-
-    @Override
     public IPage<UserProductDTO> getUserProductListWithDetails(Page<UserProduct> pageParam, String keyword, Integer status, String userId) {
         return getUserProductListWithDetails(pageParam, keyword, status, userId, null);
     }

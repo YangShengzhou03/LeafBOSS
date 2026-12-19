@@ -9,8 +9,6 @@ import com.leafboss.dto.UserProductDTO;
 
 public interface UserProductService extends IService<UserProduct> {
 
-    IPage<UserProductDTO> getUserProductListWithDetails(Page<UserProduct> pageParam, String keyword, Integer status);
-
     IPage<UserProductDTO> getUserProductListWithDetails(Page<UserProduct> pageParam, String keyword, Integer status, String userId);
 
     IPage<UserProductDTO> getUserProductListWithDetails(Page<UserProduct> pageParam, String keyword, Integer status, String userId, Integer specId);
