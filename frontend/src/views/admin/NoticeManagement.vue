@@ -60,11 +60,11 @@
         </el-form-item>
         <el-form-item label="级别">
           <el-select v-model="form.level" placeholder="请选择通知级别">
-            <el-option label="Primary" value="primary" />
-            <el-option label="Success" value="success" />
-            <el-option label="Info" value="info" />
-            <el-option label="Warning" value="warning" />
-            <el-option label="Danger" value="danger" />
+            <el-option label="主要" value="primary" />
+            <el-option label="成功" value="success" />
+            <el-option label="信息" value="info" />
+            <el-option label="警告" value="warning" />
+            <el-option label="危险" value="danger" />
           </el-select>
         </el-form-item>
         <el-form-item label="内容">

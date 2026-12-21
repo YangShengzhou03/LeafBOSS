@@ -43,10 +43,11 @@ public class DashboardController {
         stats.put("userCount", (int) userService.count());
 
         LocalDateTime startOfToday = LocalDate.now().atStartOfDay();
-        long yesterdayUsers = userService.lambdaQuery()
-                .between(User::getRegisteredAt, startOfToday.minusDays(1), startOfToday)
+        long newUsersToday = userService.lambdaQuery()
+                .ge(User::getRegisteredAt, startOfToday)
+                .lt(User::getRegisteredAt, startOfToday.plusDays(1))
                 .count();
-        stats.put("yesterdayUserCount", (int) yesterdayUsers);
+        stats.put("newUsersToday", (int) newUsersToday);
 
         return Result.success(stats);
     }

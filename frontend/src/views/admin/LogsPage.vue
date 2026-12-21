@@ -32,7 +32,7 @@
           <el-table-column prop="operationType" label="操作类型" width="150" align="center">
             <template #default="{ row }">
               <el-tag :type="getLevelType(row.operationType)" size="default">
-                {{ getOperationTypeName(row.operationType) }}
+                {{ row.operationType }}
               </el-tag>
             </template>
           </el-table-column>
@@ -67,7 +67,7 @@
         <el-descriptions :column="isMobile ? 1 : 2" border>
           <el-descriptions-item label="操作">
             <el-tag :type="getLevelType(selectedLog.operationType)">
-              {{ getOperationTypeName(selectedLog.operationType) }}
+              {{ selectedLog.operationType }}
             </el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="IP地址">{{ formatIpWithRegion(selectedLog.ipAddress, selectedLog.ipRegion) }}</el-descriptions-item>
@@ -114,16 +114,6 @@ const getLevelType = (operationType) => {
     case '授权': return 'warning'
     case '卡密': return 'info'
     default: return 'info'
-  }
-}
-
-const getOperationTypeName = (operationType) => {
-  switch (operationType) {
-    case '登录': return '登录'
-    case '管理': return '管理'
-    case '授权': return '授权'
-    case '卡密': return '卡密'
-    default: return operationType
   }
 }
 

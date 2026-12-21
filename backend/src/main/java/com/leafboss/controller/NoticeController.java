@@ -38,6 +38,12 @@ public class NoticeController {
      */
     @PostMapping
     public Result createNotice(@RequestBody Notice notice) {
+        if (notice.getProductName() == null || notice.getProductName().trim().isEmpty()) {
+            return Result.error("商品名称不能为空");
+        }
+        if (notice.getContent() == null || notice.getContent().trim().isEmpty()) {
+            return Result.error("通知内容不能为空");
+        }
         notice.setId(null);
         notice.setCreatedAt(LocalDateTime.now());
         noticeMapper.insert(notice);

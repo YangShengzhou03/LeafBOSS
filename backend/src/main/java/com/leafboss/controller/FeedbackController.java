@@ -19,7 +19,7 @@ public class FeedbackController {
     }
 
     @GetMapping
-    public Result getFeedbackList() {
+    public Result<List<Feedback>> getFeedbackList() {
         List<Feedback> list = feedbackMapper.selectList(
                 new QueryWrapper<Feedback>().orderByDesc("created_at")
         );
@@ -27,8 +27,8 @@ public class FeedbackController {
     }
 
     @DeleteMapping("/{id}")
-    public Result deleteFeedback(@PathVariable Long id) {
+    public Result<Boolean> deleteFeedback(@PathVariable Long id) {
         boolean deleted = feedbackMapper.deleteById(id) > 0;
-        return deleted ? Result.success("反馈已删除") : Result.error("反馈不存在");
+        return deleted ? Result.success("反馈已删除", true) : Result.error("反馈不存在");
     }
 }

@@ -233,8 +233,9 @@ public class SpecificationServiceImpl extends ServiceImpl<SpecificationMapper, S
 
     @Override
     public Specification findByName(String name) {
-        QueryWrapper<Specification> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("name", name);
-        return baseMapper.selectOne(queryWrapper);
+        // 规格名全局唯一（uk_specifications_name）；LIMIT 1 防止脏数据触发 selectOne 异常
+        return baseMapper.selectOne(new QueryWrapper<Specification>()
+                .eq("name", name)
+                .last("LIMIT 1"));
     }
 }

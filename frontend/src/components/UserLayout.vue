@@ -45,8 +45,7 @@
                   <el-icon><component :is="item.icon" /></el-icon>
                   <span>{{ item.title }}</span>
                 </template>
-                <el-menu-item v-for="child in item.children" :key="child.index" :index="child.index"
-                  @click="handleMenuItemClick(child.index)">
+                <el-menu-item v-for="child in item.children" :key="child.index" :index="child.index">
                   <el-icon><component :is="child.icon" /></el-icon>
                   <template #title>{{ child.title }}</template>
                 </el-menu-item>
@@ -172,12 +171,6 @@ const watermarkText = computed(() => {
   }
   return 'LEAF-BOSS'
 })
-
-const handleMenuItemClick = (index) => {
-  if (index && index !== route.path) {
-    router.push(index).catch(() => {})
-  }
-}
 
 const handleMenuSelect = (index) => {
   if (index && index !== route.path) {

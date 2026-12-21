@@ -20,7 +20,7 @@ server:
 
 app:
   jwt:
-    secret: ${APP_JWT_SECRET:bGVhZi1ib3NzLXNlY3JldC1rZXktZm9yLWp3dC10b2tlbi1nZW5lcmF0aW9uLXBsZWFzZS1jaGFuZ2U=}
+    secret: ${APP_JWT_SECRET}
     expiration: 604800000      # token 有效期 7 天（滑动窗口）
     renew-threshold: 259200000  # 签发超过 3 天则续期
     max-age: 2592000000        # 绝对上限 30 天，超过必须重新登录

@@ -258,12 +258,13 @@ const handleCurrentChange = (page) => {
 const loadSpecifications = async () => {
   try {
     const response = await api.admin.getSpecificationDTOs()
-    if (response && response.data) {
-      specifications.value = response.data.map(spec => ({
-        id: spec.id,
-        name: spec.productName ? `${spec.productName} - ${spec.name}` : spec.name
-      }))
-    }
+    const list = Array.isArray(response?.data)
+      ? response.data
+      : (response?.data?.records || response?.data?.content || [])
+    specifications.value = list.map(spec => ({
+      id: spec.id,
+      name: spec.productName ? `${spec.productName} - ${spec.name}` : spec.name
+    }))
   } catch (error) {
     // eslint-disable-next-line no-empty
   }

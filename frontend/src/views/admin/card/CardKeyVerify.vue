@@ -113,7 +113,7 @@ const handleVerify = async () => {
         
         // 使用 Notification 显示详细结果
         const status = cardKeyInfo.value.status
-        const isSuccess = status === 'active' || status === '未使用'
+        const isSuccess = status === '未使用'
         ElNotification({
           title: isSuccess ? '卡密验证成功' : (status === '未知' ? '卡密不存在' : '卡密验证成功'),
           message: `卡密: ${maskCardKey(cardKeyInfo.value.cardKey)}\n状态: ${getStatusText(status)}\n规格: ${cardKeyInfo.value.productSpec || '未设置'}`,

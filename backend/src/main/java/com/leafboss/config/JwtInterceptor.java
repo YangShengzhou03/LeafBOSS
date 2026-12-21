@@ -33,17 +33,16 @@ public class JwtInterceptor implements HandlerInterceptor {
         String uri = request.getRequestURI();
         String method = request.getMethod();
 
-        // 公开路径带 token 时也解析身份，供可选认证的接口（如 /user/me）使用
         parseTokenIfPresent(request, response);
+
+        // session_token 失效时 parseTokenIfPresent 已写 401，直接终止，避免公开路径二次写响应
+        if (Boolean.TRUE.equals(request.getAttribute("sessionRejected"))) {
+            return false;
+        }
 
         // 白名单：不需要认证的接口
         if (isPublicPath(uri, method)) {
             return true;
-        }
-
-        // token 中的 session_token 与数据库不匹配（已在 parseTokenIfPresent 中写响应）
-        if (Boolean.TRUE.equals(request.getAttribute("sessionRejected"))) {
-            return false;
         }
 
         if (request.getAttribute("currentUserId") == null) {
@@ -135,11 +134,10 @@ public class JwtInterceptor implements HandlerInterceptor {
             return true;
         }
         // 公开只读资源（登录后可访问）
-        // 商品/规格/公司/反馈的只读查询
+        // 商品/规格/公司的只读查询（反馈列表仅管理端可见）
         if ("GET".equals(method) && (uri.startsWith("/api/products") ||
                 uri.startsWith("/api/specifications") ||
-                uri.startsWith("/api/companies") ||
-                uri.startsWith("/api/feedbacks"))) {
+                uri.startsWith("/api/companies"))) {
             return true;
         }
         // 公司评论：浏览/发表/点赞/删除自己的评论（控制器内做归属校验）

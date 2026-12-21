@@ -26,6 +26,8 @@ public class IpRegionUtil {
         try {
             // JAR 内资源无法直接作为 File 使用，先解压到临时文件
             Path tempXdb = Files.createTempFile("ip2region_v4", ".xdb");
+            // 进程退出时清理临时文件，避免反复启动堆积
+            tempXdb.toFile().deleteOnExit();
             try (InputStream is = new ClassPathResource("ip2region/ip2region_v4.xdb").getInputStream()) {
                 Files.copy(is, tempXdb, StandardCopyOption.REPLACE_EXISTING);
             }

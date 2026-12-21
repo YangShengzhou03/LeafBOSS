@@ -17,7 +17,7 @@
         <el-col :xs="12" :sm="8" :lg="4" class="stat-col" id="tour-stat-users">
           <el-statistic title="用户数" :value="stats.userCount">
             <template #suffix>
-              <span class="trend-text">较昨日 +{{ stats.yesterdayUserCount }}</span>
+              <span class="trend-text">较昨日 +{{ stats.newUsersToday }}</span>
             </template>
           </el-statistic>
         </el-col>
@@ -174,10 +174,9 @@ const stats = ref({
   dailySales: 0, dailyRevenue: 0,
   lastMonthRevenue: 0, lastWeekRevenue: 0,
   yesterdaySales: 0, yesterdayRevenue: 0,
-  userCount: 0, yesterdayUserCount: 0
+  userCount: 0, newUsersToday: 0
 })
 
-const loading = ref(false)
 const specDistribution = ref([])
 const todaySalesDistribution = ref([])
 const dailyTrend = ref([])
@@ -232,15 +231,7 @@ const revenueTrendOption = computed(() => {
       symbol: 'circle', symbolSize: 4,
       lineStyle: { width: 2, color: '#533afd' },
       itemStyle: { color: '#533afd' },
-      areaStyle: {
-        color: {
-          type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
-          colorStops: [
-            { offset: 0, color: 'rgba(83,58,253,0.15)' },
-            { offset: 1, color: 'rgba(83,58,253,0.01)' }
-          ]
-        }
-      },
+      areaStyle: { color: 'rgba(83, 58, 253, 0.08)' },
       data: revenues
     }]
   }
@@ -328,7 +319,6 @@ const formatCurrency = (value) => {
 
 const loadDashboardData = async () => {
   try {
-    loading.value = true
     const response = await api.admin.getDashboardStats()
     if (response && response.data) {
       const data = response.data
@@ -346,7 +336,7 @@ const loadDashboardData = async () => {
         yesterdaySales: data.yesterdaySales || 0,
         yesterdayRevenue: data.yesterdayRevenue || 0,
         userCount: data.userCount || 0,
-        yesterdayUserCount: data.yesterdayUserCount || 0
+        newUsersToday: data.newUsersToday || 0
       }
       await Promise.all([
         loadSpecDistribution(),
@@ -364,13 +354,11 @@ const loadDashboardData = async () => {
       ElMessage.error(error.message || '加载仪表盘数据失败')
     }
     resetAllData()
-  } finally {
-    loading.value = false
   }
 }
 
 const resetAllData = () => {
-  stats.value = { cardKeyCount: 0, totalCardKeys: 0, activationRate: 0, stockValue: 0, monthlyRevenue: 0, weeklyRevenue: 0, dailySales: 0, dailyRevenue: 0, lastMonthRevenue: 0, lastWeekRevenue: 0, yesterdaySales: 0, yesterdayRevenue: 0, userCount: 0, yesterdayUserCount: 0 }
+  stats.value = { cardKeyCount: 0, totalCardKeys: 0, activationRate: 0, stockValue: 0, monthlyRevenue: 0, weeklyRevenue: 0, dailySales: 0, dailyRevenue: 0, lastMonthRevenue: 0, lastWeekRevenue: 0, yesterdaySales: 0, yesterdayRevenue: 0, userCount: 0, newUsersToday: 0 }
   specDistribution.value = []
   todaySalesDistribution.value = []
   dailyTrend.value = []

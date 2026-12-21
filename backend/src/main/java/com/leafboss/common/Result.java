@@ -42,10 +42,6 @@ public class Result<T> {
         return timestamp;
     }
 
-    public void setTimestamp(long timestamp) {
-        this.timestamp = timestamp;
-    }
-
     public static <T> Result<T> success(T data) {
         Result<T> result = new Result<>();
         result.setCode(200);

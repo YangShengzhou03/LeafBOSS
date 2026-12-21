@@ -4,9 +4,9 @@
       <div class="container">
         <h1 class="logo" aria-label="LEAF-BOSS 业务运营系统">LEAF-BOSS 业务运营系统</h1>
         <nav class="auth-section" role="navigation" aria-label="用户导航">
-          <div class="auth-buttons" v-if="!isAuthenticated" role="group" aria-label="登录注册选项">
-            <el-button type="default" class="ghost-btn" @click="handleRegister" aria-label="注册新账户">
-              注册
+          <div class="auth-buttons" v-if="!isAuthenticated" role="group" aria-label="登录与管理员登录">
+            <el-button type="default" class="ghost-btn" @click="handleAdminLogin" aria-label="管理员登录">
+              管理员
             </el-button>
             <el-button type="primary" class="primary-btn" @click="handleLogin" aria-label="登录系统">
               登录
@@ -234,9 +234,9 @@ const handleLogin = () => {
   }
 }
 
-const handleRegister = () => {
+const handleAdminLogin = () => {
   try {
-    router.push('/login?mode=register')
+    router.push('/admin-login')
   } catch (error) {
     handleError('页面跳转失败', error)
   }

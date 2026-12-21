@@ -54,13 +54,15 @@ public class AgentAuthorizationServiceImpl implements AgentAuthorizationService 
     @Override
     public boolean deductRemaining(String agentId, Integer productId, int count) {
         // 原子扣减，WHERE 条件保证并发下不超扣（count 为 int，无注入风险）
+        // LIMIT 1：同一代理+商品只应有一条有效授权，避免重复授权行被同时扣减
         UpdateWrapper<AgentAuthorization> wrapper = new UpdateWrapper<>();
         wrapper.setSql("remaining_count = remaining_count - " + count)
                .eq("agent_id", agentId)
                .eq("product_id", productId)
                .eq("status", 1)
                .ge("remaining_count", count)
-               .and(w -> w.isNull("expires_at").or().gt("expires_at", LocalDateTime.now()));
+               .and(w -> w.isNull("expires_at").or().gt("expires_at", LocalDateTime.now()))
+               .last("LIMIT 1");
         return agentAuthorizationMapper.update(null, wrapper) > 0;
     }
 

@@ -158,6 +158,8 @@ public class AuthController {
             admin.setUsername(emailPrefix);
         }
 
+        // 禁止客户端传入主键，避免 mass assignment 覆盖已有记录
+        admin.setId(null);
         // 新注册管理员强制为待审核状态，禁止客户端指定 status 直接激活
         admin.setStatus("inactive");
 

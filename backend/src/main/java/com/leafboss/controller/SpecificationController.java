@@ -30,6 +30,12 @@ public class SpecificationController {
 
     @PostMapping
     public Result<Boolean> createSpecification(@RequestBody Specification specification, HttpServletRequest request) {
+        if (specification.getProductId() == null || specification.getName() == null || specification.getName().trim().isEmpty()) {
+            return Result.error("商品和规格名称不能为空");
+        }
+        if (specification.getValidDays() != null && specification.getValidDays() <= 0) {
+            return Result.error("有效天数必须大于0");
+        }
         if (specificationService.findByName(specification.getName()) != null) {
             return Result.error("规格名称已存在");
         }
@@ -64,8 +70,12 @@ public class SpecificationController {
             return Result.error("规格不存在");
         }
 
-        Specification specWithSameName = specificationService.findByName(specification.getName());
-        if (specWithSameName != null && !specWithSameName.getId().equals(Integer.parseInt(id))) {
+        if (specification.getValidDays() != null && specification.getValidDays() <= 0) {
+            return Result.error("有效天数必须大于0");
+        }
+        Specification specWithSameName = specification.getName() == null ? null
+                : specificationService.findByName(specification.getName());
+        if (specWithSameName != null && !specWithSameName.getId().equals(existingSpecification.getId())) {
             return Result.error("规格名称已存在");
         }
 

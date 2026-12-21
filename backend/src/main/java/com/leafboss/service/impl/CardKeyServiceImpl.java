@@ -246,10 +246,12 @@ public class CardKeyServiceImpl extends ServiceImpl<CardKeyMapper, CardKey> impl
         userProduct.setCardKey(cardKey);
         userProduct.setActivatedAt(LocalDateTime.now());
 
-        // 计算到期时间
-        if (spec.getValidDays() != null && spec.getValidDays() > 0) {
-            userProduct.setExpiresAt(LocalDateTime.now().plusDays(spec.getValidDays()));
-        }
+        // 计算到期时间：valid_days 为空或非正时按 30 天（库默认值）处理，
+        // 避免 user_products.expires_at 为 NOT NULL 时插入失败
+        int effectiveValidDays = (spec.getValidDays() != null && spec.getValidDays() > 0)
+                ? spec.getValidDays()
+                : 30;
+        userProduct.setExpiresAt(LocalDateTime.now().plusDays(effectiveValidDays));
 
         userProduct.setStatus(1);
         userProductService.save(userProduct);
@@ -259,8 +261,8 @@ public class CardKeyServiceImpl extends ServiceImpl<CardKeyMapper, CardKey> impl
         result.put("message", "兑换成功");
         result.put("productName", product != null ? product.getName() : null);
         result.put("specificationName", spec.getName());
-        result.put("validDays", spec.getValidDays());
-        result.put("expiresAt", userProduct.getExpiresAt() != null ? userProduct.getExpiresAt().toString() : null);
+        result.put("validDays", effectiveValidDays);
+        result.put("expiresAt", userProduct.getExpiresAt().toString());
 
         return result;
     }
@@ -278,11 +280,21 @@ public class CardKeyServiceImpl extends ServiceImpl<CardKeyMapper, CardKey> impl
         if (keys.size() > 10000) {
             throw new IllegalArgumentException("单次最多导入10000个卡密");
         }
-        // 校验先于扣减，避免扣减后才发现非法数据导致余额泄漏
+        // 校验与规范化先于扣减，避免扣减后才因非法数据回滚
+        List<String> normalizedKeys = new ArrayList<>(keys.size());
         for (String key : keys) {
-            if (key == null || key.trim().isEmpty()) {
+            String trimmed = key == null ? null : key.trim();
+            if (trimmed == null || trimmed.isEmpty()) {
                 throw new IllegalArgumentException("卡密列表包含非法项");
             }
+            normalizedKeys.add(trimmed);
+        }
+        // card_key 有唯一索引：批次内重复或库中已存在都会导致整批回滚，提前拦截给出明确提示
+        if (normalizedKeys.size() != normalizedKeys.stream().distinct().count()) {
+            throw new IllegalArgumentException("卡密列表中存在重复项，请检查后重试");
+        }
+        if (lambdaQuery().in(CardKey::getCardKey, normalizedKeys).count() > 0) {
+            throw new IllegalArgumentException("卡密列表中包含已存在的卡密，请检查后重试");
         }
 
         String agentId = req.getAgentId();
@@ -327,7 +339,7 @@ public class CardKeyServiceImpl extends ServiceImpl<CardKeyMapper, CardKey> impl
         List<CardKey> cardKeys = new ArrayList<>();
         for (int i = 0; i < importCount; i++) {
             CardKey cardKey = new CardKey();
-            cardKey.setCardKey(keys.get(i).trim());
+            cardKey.setCardKey(normalizedKeys.get(i));
             cardKey.setSpecificationId(req.getSpecId());
             cardKey.setAgentId(agentId);
             cardKey.setStatus("未使用");

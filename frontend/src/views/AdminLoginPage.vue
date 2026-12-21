@@ -226,6 +226,14 @@ const showPrivacyPolicy = () => {
 }
 
 const handleLogin = async () => {
+  if (!loginFormRef.value) return
+
+  try {
+    await loginFormRef.value.validate()
+  } catch {
+    return
+  }
+
   try {
     const response = await store.login(loginForm);
     if (response.success) {
@@ -240,6 +248,19 @@ const handleLogin = async () => {
 };
 
 const handleRegister = async () => {
+  if (!registerFormRef.value) return
+
+  try {
+    await registerFormRef.value.validate()
+  } catch {
+    return
+  }
+
+  if (!registerForm.agreed) {
+    ElMessage.warning('请先阅读并同意隐私政策')
+    return
+  }
+
   try {
     const registerData = {
       email: registerForm.email,
@@ -259,6 +280,14 @@ const handleRegister = async () => {
 };
 
 const handleForgotPassword = async () => {
+  if (!forgotFormRef.value) return
+
+  try {
+    await forgotFormRef.value.validate()
+  } catch {
+    return
+  }
+
   try {
     // 前端校验：验证码必须为6位纯数字
     if (!/^\d{6}$/.test(forgotForm.verificationCode)) {

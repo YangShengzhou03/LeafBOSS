@@ -388,6 +388,14 @@ const deleteSpec = async (spec) => {
 }
 
 const saveSpec = async () => {
+  if (!specFormRef.value) return
+
+  try {
+    await specFormRef.value.validate()
+  } catch {
+    return
+  }
+
   try {
     const selectedProduct = products.value.find(p => p.id === specForm.productId)
     if (!selectedProduct) {

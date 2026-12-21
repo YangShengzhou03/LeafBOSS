@@ -5,7 +5,6 @@ import api from '@/services/api.js'
 const state = reactive({
   user: null,
   isAuthenticated: utils.isLoggedIn(),
-  loading: false,
   isAdmin: utils.getToken('admin') != null
 })
 
@@ -23,11 +22,13 @@ const store = {
     }
   },
 
-  clearUser() {
+  clearUser(role) {
+    // 只清除指定（默认为当前）角色的会话，避免一个角色登出/失效连带登出另一个
+    utils.removeToken(role || this.tokenRole())
     state.user = null
-    state.isAuthenticated = false
-    state.isAdmin = false
-    utils.removeToken()
+    state.isAuthenticated = utils.isLoggedIn()
+    // 另一角色若仍有 token，按其身份继续
+    state.isAdmin = utils.getToken('admin') != null
   },
 
   clearAllStorage() {
@@ -57,7 +58,6 @@ const store = {
   },
 
   async _doLogin(credentials, silent, role) {
-    state.loading = true
     try {
       const loginApi = role === 'admin' ? api.admin.login : api.user.login
       const response = await loginApi(credentials, silent)
@@ -65,19 +65,22 @@ const store = {
       if (response && response.code === 200 && response.data) {
         const { token, user } = response.data
 
+        if (user && user.status === 'inactive') {
+          // 禁用账号不建立会话，避免留下无效 token
+          this.clearUser(role)
+          return { success: false, message: '账号已被禁用，请联系管理员' }
+        }
+
         if (token) {
+          // 单活跃角色：登录成功后清除另一角色的残留 token，
+          // 否则刷新页面时 state.isAdmin 会因旧 token 误判身份
+          utils.removeToken(role === 'user' ? 'admin' : 'user')
           utils.saveToken(token, role)
         }
 
         if (user) {
-          if (user.status === 'inactive') {
-            this.clearUser()
-            return { success: false, message: '账号已被禁用，请联系管理员' }
-          }
-          this.setUser(user)
-          // Backend may not return role; derive from login context
-          state.isAdmin = (role === 'admin')
-        } else {
+          this.setUser(user, role)
+        } else if (token) {
           await this.fetchCurrentUser(role)
         }
 
@@ -87,14 +90,12 @@ const store = {
       return { success: false, message: response?.message || '登录失败' }
     } catch (error) {
       return { success: false, message: error.message || '登录失败，请检查网络连接' }
-    } finally {
-      state.loading = false
     }
   },
 
   async fetchCurrentUser(role = 'admin') {
     if (!utils.isLoggedIn(role)) {
-      this.clearUser()
+      this.clearUser(role)
       return
     }
 
@@ -103,7 +104,7 @@ const store = {
 
     if (response && response.code === 200 && response.data) {
       if (response.data.status === 'inactive') {
-        this.clearUser()
+        this.clearUser(role)
         return
       }
       this.setUser(response.data, role)
@@ -111,7 +112,6 @@ const store = {
   },
 
   async adminRegister(userData) {
-    state.loading = true
     try {
       const response = await api.admin.register(userData)
       if (response && response.code === 200) {
@@ -120,8 +120,6 @@ const store = {
       return { success: false, message: response?.message || '注册失败' }
     } catch (error) {
       return { success: false, message: error.message || '注册失败，请检查网络连接' }
-    } finally {
-      state.loading = false
     }
   },
 
@@ -129,7 +127,7 @@ const store = {
     const role = this.tokenRole()
     const token = utils.getToken(role)
     if (!token) {
-      this.clearUser()
+      this.clearUser(role)
       return false
     }
 
@@ -137,7 +135,7 @@ const store = {
       const decoded = utils.parseJWT(token)
 
       if (!decoded || !decoded.exp || decoded.exp * 1000 < Date.now()) {
-        this.clearUser()
+        this.clearUser(role)
         return false
       }
 
@@ -147,7 +145,7 @@ const store = {
 
       return true
     } catch (error) {
-      this.clearUser()
+      this.clearUser(role)
       return false
     }
   },
@@ -170,11 +168,11 @@ const store = {
         await this.fetchCurrentUser(role)
         return true
       } catch (error) {
-        this.clearUser()
+        this.clearUser(role)
         return false
       }
     } else {
-      this.clearUser()
+      this.clearUser(role)
       return false
     }
   }

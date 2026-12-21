@@ -359,6 +359,7 @@ const deleteUser = async (user) => {
 
 const resetUserForm = () => {
   Object.assign(userForm, {
+    username: '',
     email: '',
     password: '',
     status: 'active'

@@ -1,8 +1,6 @@
 package com.leafboss.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.leafboss.common.Result;
 import com.leafboss.entity.User;
 import com.leafboss.service.UserService;
@@ -12,7 +10,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -28,9 +25,6 @@ public class CustomerUserController {
     @Autowired
     private IpRegionUtil ipRegionUtil;
 
-    @Autowired
-    private ObjectMapper objectMapper;
-
     @GetMapping
     public Result<Object> getUsers(
             @RequestParam(defaultValue = "1") int page,
@@ -42,18 +36,11 @@ public class CustomerUserController {
         Page<User> pageInfo = new Page<>(page, size);
         Page<User> result = userService.page(pageInfo, keyword, status, role);
 
-        // 管理员用户列表需要展示密码，password 字段为 WRITE_ONLY，这里单独补入
-        List<Map<String, Object>> records = result.getRecords().stream().map(user -> {
-            Map<String, Object> map = objectMapper.convertValue(user, new TypeReference<Map<String, Object>>() {});
-            map.put("password", user.getPassword());
-            return map;
-        }).toList();
-
         return Result.success("用户列表查询成功", Map.of(
-            "page", result.getCurrent(),
-            "size", result.getSize(),
-            "total", result.getTotal(),
-            "records", records
+                "page", result.getCurrent(),
+                "size", result.getSize(),
+                "total", result.getTotal(),
+                "records", result.getRecords()
         ));
     }
 
@@ -193,8 +180,12 @@ public class CustomerUserController {
             return Result.error("该邮箱对应的用户不存在");
         }
         
-        user.setPassword(newPassword);
-        boolean updated = userService.updateById(user);
+        // 重置密码并清空 session_token；updateById 会跳过 null 字段，故用 lambdaUpdate 显式 set
+        boolean updated = userService.lambdaUpdate()
+                .eq(User::getId, user.getId())
+                .set(User::getPassword, newPassword)
+                .set(User::getSessionToken, null)
+                .update();
         
         if (updated) {
             logUtil.logOperation("管理", "重置用户密码 - 邮箱: " + email, request);

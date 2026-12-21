@@ -272,8 +272,12 @@ public class UserAuthController {
             return Result.error("验证码错误或已过期");
         }
 
-        user.setPassword(newPassword);
-        boolean updated = userService.updateById(user);
+        // 重置密码并清空 session_token；updateById 会跳过 null 字段，故用 lambdaUpdate 显式 set
+        boolean updated = userService.lambdaUpdate()
+                .eq(User::getId, user.getId())
+                .set(User::getPassword, newPassword)
+                .set(User::getSessionToken, null)
+                .update();
 
         if (updated) {
             logUtil.logOperation("管理", "用户通过验证码重置密码 - 邮箱: " + email, request);

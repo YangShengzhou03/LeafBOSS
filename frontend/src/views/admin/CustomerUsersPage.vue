@@ -78,11 +78,6 @@
               {{ formatIpWithRegion(scope.row.lastLoginIp, scope.row.lastLoginRegion) }}
             </template>
           </el-table-column>
-          <el-table-column prop="password" label="密码" width="140" align="center" :show-overflow-tooltip="true">
-            <template #default="scope">
-              {{ scope.row.password || '-' }}
-            </template>
-          </el-table-column>
           <el-table-column label="操作" min-width="200" fixed="right" align="center">
             <template #default="scope">
               <template v-if="!isMobile">

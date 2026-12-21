@@ -332,8 +332,9 @@ router.beforeEach(async (to, from, next) => {
     const isAuthenticated = await store.checkAuthStatus();
 
     if (!isAuthenticated) {
-      store.clearUser();
-      next('/login');
+      const loginPath = to.meta.requiresAdmin ? '/admin-login' : '/login';
+      store.clearUser(role);
+      next(loginPath);
       return;
     }
 
@@ -341,8 +342,8 @@ router.beforeEach(async (to, from, next) => {
       try {
         await store.fetchCurrentUser(role);
       } catch (error) {
-        store.clearUser();
-        next('/login');
+        store.clearUser(role);
+        next(to.meta.requiresAdmin ? '/admin-login' : '/login');
         return;
       }
     }
@@ -368,7 +369,7 @@ router.beforeEach(async (to, from, next) => {
     }
   }
 
-  if (to.path === '/login' && utils.isLoggedIn()) {
+  if ((to.path === '/login' || to.path === '/admin-login') && utils.isLoggedIn()) {
     const isAuthenticated = await store.checkAuthStatus();
     if (isAuthenticated) {
       next(store.state.isAdmin ? '/admin' : '/user');

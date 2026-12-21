@@ -24,8 +24,9 @@ const Server = axios.create({
 })
 
 Server.interceptors.request.use(config => {
-  const role = store.state.isAdmin ? 'admin' : 'user';
-  const token = getToken(role) || getToken();
+  // 只携带当前角色的 token，不再回退到另一角色，避免越权或数据错乱
+  const role = store.state.isAdmin ? 'admin' : 'user'
+  const token = getToken(role)
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
@@ -57,7 +58,7 @@ Server.interceptors.response.use(
           response.data.message.includes('未授权访问') ||
           response.data.message.includes('账号已被禁用') ||
           response.data.message.includes('账号已被禁用或不存在'))) {
-          const isLoginPage = router.currentRoute.value.path === '/login'
+          const isLoginPage = ['/login', '/admin-login'].includes(router.currentRoute.value.path)
           if (!response.config._autoLogin && !response.config.url.includes('/api/auth/login') && !isLoginPage) {
             handleTokenExpiration(true, response.data.message)
           }
@@ -80,7 +81,7 @@ Server.interceptors.response.use(
     switch (status) {
       case 401: {
         const errorMessage = error.response.data?.message || '登录已过期，请重新登录'
-        const isLoginPage = router.currentRoute.value.path === '/login'
+        const isLoginPage = ['/login', '/admin-login'].includes(router.currentRoute.value.path)
         if (!error.config._autoLogin && !error.config.url.includes('/api/auth/login') && !isLoginPage) {
           handleTokenExpiration(true, errorMessage)
         }
@@ -102,19 +103,24 @@ Server.interceptors.response.use(
 )
 
 function handleTokenExpiration(showMessage = true, message = '登录已过期，请重新登录') {
-  removeToken()
+  // 按当前角色清除会话：管理端过期跳管理端登录页，避免被送到用户登录页
+  const isAdmin = store.state.isAdmin
+  const role = isAdmin ? 'admin' : 'user'
 
-  if (store && store.clearUser) {
-    store.clearUser()
+  if (typeof store.clearUser === 'function') {
+    store.clearUser(role)
+  } else {
+    removeToken(role)
   }
 
   if (showMessage) {
     ElMessage.error(message)
   }
 
-  const currentPath = router.currentRoute.value.path
-  if (currentPath !== '/login' && !currentPath.includes('/login')) {
-    router.replace('/login')
+  const loginPath = isAdmin ? '/admin-login' : '/login'
+  const path = router.currentRoute.value.path
+  if (path !== '/login' && path !== '/admin-login') {
+    router.replace(loginPath)
   }
 }
 

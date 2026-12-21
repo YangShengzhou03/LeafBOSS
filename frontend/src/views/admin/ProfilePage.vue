@@ -147,10 +147,10 @@ const saveProfile = async () => {
       ElMessage.error(response?.message || '保存失败，请重试')
     }
   } catch (error) {
-    if (error.errors) {
+    if (error && !error.message) {
       ElMessage.warning('请检查表单填写是否正确')
     } else {
-      ElMessage.error(error.message || '保存失败，请检查网络连接')
+      ElMessage.error(error?.message || '保存失败，请检查网络连接')
     }
   } finally {
     saving.value = false

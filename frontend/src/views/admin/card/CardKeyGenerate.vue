@@ -109,7 +109,6 @@ import store from '@/utils/store.js'
 
 const generating = ref(false)
 const isAdmin = computed(() => store.state.isAdmin)
-const addingToStock = ref(false)
 const isMobile = useIsMobile()
 const remainingGenerateCount = ref(0)
 
@@ -315,8 +314,6 @@ const addToStock = async () => {
     return
   }
 
-  addingToStock.value = true
-
   try {
     await ElMessageBox.confirm(
       `确定要将 ${generatedKeys.value.length} 个卡密添加到库存吗？`,
@@ -359,8 +356,6 @@ const addToStock = async () => {
     if (error !== 'cancel') {
       ElMessage.error(error.message || '添加库存失败，请检查网络连接')
     }
-  } finally {
-    addingToStock.value = false
   }
 }
 

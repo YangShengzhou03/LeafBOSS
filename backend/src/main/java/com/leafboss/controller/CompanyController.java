@@ -41,6 +41,13 @@ public class CompanyController {
 
     @PostMapping
     public Result<Boolean> createCompany(@RequestBody Company company, HttpServletRequest request) {
+        if (company.getName() == null || company.getName().trim().isEmpty()) {
+            return Result.error("公司名称不能为空");
+        }
+        // 公司名称有唯一索引，重复时给出友好提示而非数据库异常
+        if (companyService.lambdaQuery().eq(Company::getName, company.getName().trim()).count() > 0) {
+            return Result.error("公司名称已存在");
+        }
         if (company.getCommentCount() == null) {
             company.setCommentCount(0);
         }

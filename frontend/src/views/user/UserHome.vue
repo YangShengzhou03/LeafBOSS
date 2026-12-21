@@ -485,7 +485,6 @@ const stats = ref({
   lastMonthRevenue: 0, lastWeekRevenue: 0,
   yesterdaySales: 0, yesterdayRevenue: 0
 })
-const loading = ref(false)
 const specDistribution = ref([])
 const todaySalesDistribution = ref([])
 const dailyTrend = ref([])
@@ -536,15 +535,7 @@ const revenueTrendOption = computed(() => {
       symbol: 'circle', symbolSize: 4,
       lineStyle: { width: 2, color: '#533afd' },
       itemStyle: { color: '#533afd' },
-      areaStyle: {
-        color: {
-          type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
-          colorStops: [
-            { offset: 0, color: 'rgba(83,58,253,0.15)' },
-            { offset: 1, color: 'rgba(83,58,253,0.01)' }
-          ]
-        }
-      },
+      areaStyle: { color: 'rgba(83, 58, 253, 0.08)' },
       data: revenues
     }]
   }
@@ -630,7 +621,6 @@ const formatCurrency = (value) => {
 
 const loadDashboardData = async () => {
   try {
-    loading.value = true
     const response = await api.admin.getDashboardStats()
     if (response && response.data) {
       const data = response.data
@@ -664,8 +654,6 @@ const loadDashboardData = async () => {
       ElMessage.error(error.message || '加载仪表盘数据失败')
     }
     resetAllData()
-  } finally {
-    loading.value = false
   }
 }
 

@@ -123,7 +123,7 @@
 
 <script setup>
 import { ref, onMounted, reactive } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import api from '../../services/api'
 import { formatDateTime } from '@/utils/utils.js'
 import { useIsMobile } from '@/composables/useIsMobile.js'
@@ -208,6 +208,14 @@ const handleEditProduct = (row) => {
 }
 
 const saveProduct = async () => {
+  if (!productFormRef.value) return
+
+  try {
+    await productFormRef.value.validate()
+  } catch {
+    return
+  }
+
   try {
     if (editingProduct.value) {
       const response = await api.admin.editProduct(productForm.id, productForm);
@@ -243,15 +251,6 @@ const resetForm = () => {
 }
 
 const handleDeleteProduct = async (row) => {
-  try {
-    await ElMessageBox.confirm(`确定删除商品「${row.name}」吗？`, '确认删除', {
-      confirmButtonText: '确定删除',
-      cancelButtonText: '取消',
-      type: 'warning'
-    })
-  } catch {
-    return
-  }
   try {
     const response = await api.admin.deleteProduct(row.id)
     if (response && response.code === 200) {

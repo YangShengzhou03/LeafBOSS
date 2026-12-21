@@ -1,0 +1,36 @@
+# LEAF-BOSS 部署编排（宿主机 MySQL 变体）
+#
+# 适用场景：目标服务器无法从 Docker Hub 拉取 mysql:8.0 镜像时，
+# MySQL 直接安装在宿主机，后端容器通过 host.docker.internal 访问。
+#
+# 标准容器化 MySQL 版本见 docker-compose.yml。
+#
+# 用法:
+#   COMPOSE_FILE=docker-compose.hostdb.yml ./deploy.sh
+
+version: '3.8'
+
+services:
+  backend:
+    image: ${ACR_REGISTRY:-crpi-kczczesrmgxok6ke.cn-hangzhou.personal.cr.aliyuncs.com/leafboss}/backend:${VERSION:-latest}
+    container_name: leafboss-backend
+    restart: always
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://host.docker.internal:3306/leaf_boss?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-root}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required}
+      APP_JWT_SECRET: ${APP_JWT_SECRET:?APP_JWT_SECRET is required}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+
+  frontend:
+    image: ${ACR_REGISTRY:-crpi-kczczesrmgxok6ke.cn-hangzhou.personal.cr.aliyuncs.com/leafboss}/frontend:${VERSION:-latest}
+    container_name: leafboss-frontend
+    restart: always
+    depends_on:
+      - backend
+    ports:
+      - "80:80"

@@ -194,6 +194,14 @@ const forgotRules = {
 
 
 const handleLogin = async () => {
+  if (!loginFormRef.value) return
+
+  try {
+    await loginFormRef.value.validate()
+  } catch {
+    return
+  }
+
   try {
     const response = await store.userLogin(loginForm);
     if (response.success) {
@@ -243,6 +251,14 @@ const startRegisterCountdown = () => {
 };
 
 const handleRegister = async () => {
+  if (!registerFormRef.value) return
+
+  try {
+    await registerFormRef.value.validate()
+  } catch {
+    return
+  }
+
   try {
     // 前端校验：验证码必须为6位纯数字
     if (!/^\d{6}$/.test(registerForm.verificationCode)) {
@@ -314,6 +330,14 @@ const startForgotCountdown = () => {
 };
 
 const handleForgotPassword = async () => {
+  if (!forgotFormRef.value) return
+
+  try {
+    await forgotFormRef.value.validate()
+  } catch {
+    return
+  }
+
   try {
     // 前端校验：验证码必须为6位纯数字
     if (!/^\d{6}$/.test(forgotForm.verificationCode)) {

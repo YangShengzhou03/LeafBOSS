@@ -136,8 +136,13 @@ public class AdminController {
         if (newPassword == null || newPassword.length() < 6 || newPassword.length() > 20) {
             return Result.error("密码长度必须在6-20个字符之间");
         }
-        admin.setPassword(newPassword);
-        boolean updated = adminService.updateById(admin);
+        // 重置密码并清空 session_token，强制所有已登录设备重新登录
+        // updateById 会跳过 null 字段，无法清空 session_token，故用 lambdaUpdate 显式 set
+        boolean updated = adminService.lambdaUpdate()
+                .eq(Admin::getId, admin.getId())
+                .set(Admin::getPassword, newPassword)
+                .set(Admin::getSessionToken, null)
+                .update();
 
         if (updated) {
             logUtil.logOperation("管理", logAction + " - 邮箱: " + email, request);
@@ -243,7 +248,8 @@ public class AdminController {
                 return Result.error("管理员更新失败");
             }
         } catch (Exception e) {
-            return Result.error("更新管理员信息时发生错误: " + e.getMessage());
+            log.error("[管理员更新] 更新失败 - 邮箱: {}", adminData.getEmail(), e);
+            return Result.error("更新管理员信息失败");
         }
     }
 

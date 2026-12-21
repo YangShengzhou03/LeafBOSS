@@ -45,6 +45,9 @@ public class ProductController {
 
     @PostMapping
     public Result<Boolean> createProduct(@RequestBody Product product, HttpServletRequest request) {
+        if (product.getName() == null || product.getName().trim().isEmpty()) {
+            return Result.error("商品名称不能为空");
+        }
         if (productService.findByName(product.getName()) != null) {
             return Result.error("商品名称已存在");
         }
