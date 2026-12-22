@@ -92,6 +92,34 @@
       </el-row>
 
       <el-row :gutter="16" class="charts-row">
+        <el-col :xs="24" :lg="12" class="chart-col" id="tour-chart-users">
+          <el-card :body-style="{ padding: '16px' }">
+            <template #header>
+              <div class="chart-header">
+                <span>新增趋势</span>
+                <el-segmented v-model="userTrendDays" :options="trendOptions" @change="loadUserTrend" />
+              </div>
+            </template>
+            <div class="chart-container">
+              <el-empty v-if="userTrendTotal === 0" description="暂无注册数据" :image-size="80" />
+              <v-chart v-else :option="userTrendOption" autoresize class="chart-content" />
+            </div>
+          </el-card>
+        </el-col>
+        <el-col :xs="24" :lg="12" class="chart-col" id="tour-chart-hourly">
+          <el-card :body-style="{ padding: '16px' }">
+            <template #header>
+              <div class="chart-header"><span>注册监控</span></div>
+            </template>
+            <div class="chart-container">
+              <el-empty v-if="hourlyTotal === 0" description="暂无注册数据" :image-size="80" />
+              <v-chart v-else :option="hourlyRegistrationOption" autoresize class="chart-content" />
+            </div>
+          </el-card>
+        </el-col>
+      </el-row>
+
+      <el-row :gutter="16" class="charts-row">
         <el-col :xs="24" :lg="12" class="chart-col" id="tour-chart-stock">
           <el-card>
             <template #header>
@@ -181,7 +209,10 @@ const specDistribution = ref([])
 const todaySalesDistribution = ref([])
 const dailyTrend = ref([])
 const specTrend = ref([])
+const userTrend = ref([])
+const hourlyRegistration = ref({ today: [], yesterday: [] })
 const trendDays = ref(7)
+const userTrendDays = ref(7)
 const trendOptions = [
   { label: '近7天', value: 7 },
   { label: '近15天', value: 15 },
@@ -280,6 +311,69 @@ const salesTrendOption = computed(() => {
   }
 })
 
+const userTrendTotal = computed(() => userTrend.value.reduce((total, d) => total + d.count, 0))
+
+const userTrendOption = computed(() => ({
+  tooltip: { trigger: 'axis' },
+  grid: { left: 40, right: 16, bottom: 30, top: 16 },
+  xAxis: {
+    type: 'category', data: userTrend.value.map(d => d.date.slice(5)),
+    axisLabel: { fontSize: 10, color: '#94a3b8' },
+    axisLine: { lineStyle: { color: '#e5edf5' } }
+  },
+  yAxis: {
+    type: 'value', minInterval: 1,
+    axisLabel: { fontSize: 10, color: '#94a3b8' },
+    splitLine: { lineStyle: { color: '#f1f5f9' } }
+  },
+  series: [{
+    name: '新增用户', type: 'line', smooth: true,
+    symbol: 'circle', symbolSize: 4,
+    lineStyle: { width: 2, color: '#15be53' },
+    itemStyle: { color: '#15be53' },
+    areaStyle: { color: 'rgba(21, 190, 83, 0.08)' },
+    data: userTrend.value.map(d => d.count)
+  }]
+}))
+
+const hourlyTotal = computed(() =>
+  hourlyRegistration.value.today.reduce((a, b) => a + b, 0) +
+  hourlyRegistration.value.yesterday.reduce((a, b) => a + b, 0))
+
+const hourlyRegistrationOption = computed(() => ({
+  tooltip: { trigger: 'axis' },
+  legend: { top: 0, right: 0, textStyle: { fontSize: 11, color: '#64748d' } },
+  grid: { left: 40, right: 16, bottom: 30, top: 36 },
+  xAxis: {
+    type: 'category',
+    data: Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0') + ':00'),
+    axisLabel: { fontSize: 9, color: '#94a3b8', interval: 2 },
+    axisLine: { lineStyle: { color: '#e5edf5' } }
+  },
+  yAxis: {
+    type: 'value', minInterval: 1,
+    axisLabel: { fontSize: 10, color: '#94a3b8' },
+    splitLine: { lineStyle: { color: '#f1f5f9' } }
+  },
+  series: [
+    {
+      name: '今日', type: 'line', smooth: true,
+      symbol: 'circle', symbolSize: 4,
+      lineStyle: { width: 2, color: '#533afd' },
+      itemStyle: { color: '#533afd' },
+      areaStyle: { color: 'rgba(83, 58, 253, 0.08)' },
+      data: hourlyRegistration.value.today
+    },
+    {
+      name: '昨日', type: 'line', smooth: true,
+      symbol: 'none',
+      lineStyle: { width: 1.5, color: '#94a3b8', type: 'dashed' },
+      itemStyle: { color: '#94a3b8' },
+      data: hourlyRegistration.value.yesterday
+    }
+  ]
+}))
+
 const pieChartOption = computed(() => ({
   tooltip: { trigger: 'item', formatter: '{a} <br/>{b}: {c}张 ({d}%)' },
   series: [{
@@ -341,7 +435,9 @@ const loadDashboardData = async () => {
       await Promise.all([
         loadSpecDistribution(),
         loadTodaySalesDistribution(),
-        loadDailyRevenueTrend()
+        loadDailyRevenueTrend(),
+        loadUserTrend(),
+        loadHourlyRegistration()
       ])
     } else {
       resetAllData()
@@ -363,6 +459,8 @@ const resetAllData = () => {
   todaySalesDistribution.value = []
   dailyTrend.value = []
   specTrend.value = []
+  userTrend.value = []
+  hourlyRegistration.value = { today: [], yesterday: [] }
 }
 
 const loadDailyRevenueTrend = async () => {
@@ -378,6 +476,24 @@ const loadDailyRevenueTrend = async () => {
   } catch {
     dailyTrend.value = []
     specTrend.value = []
+  }
+}
+
+const loadUserTrend = async () => {
+  try {
+    const response = await api.admin.getUserTrend({ days: userTrendDays.value })
+    userTrend.value = (response && response.code === 200 && response.data) || []
+  } catch {
+    userTrend.value = []
+  }
+}
+
+const loadHourlyRegistration = async () => {
+  try {
+    const response = await api.admin.getHourlyRegistration()
+    hourlyRegistration.value = (response && response.code === 200 && response.data) || { today: [], yesterday: [] }
+  } catch {
+    hourlyRegistration.value = { today: [], yesterday: [] }
   }
 }
 

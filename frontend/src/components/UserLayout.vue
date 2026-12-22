@@ -150,12 +150,16 @@ const menuItems = computed(() => {
   }
   items.push({ index: '/user/card-redeem', icon: ShoppingCart, title: '商品兑换' })
   if (hasBossProduct.value) {
-    items.push({
-      index: 'jobs-helper', icon: OfficeBuilding, title: '海投助手',
-      children: [
-        { index: '/user/company-reviews', icon: ChatDotRound, title: '公司评论' }
-      ]
-    })
+    const children = isAgent.value
+      ? [
+          { index: '/user/jobs/companies', icon: OfficeBuilding, title: '公司管理' },
+          { index: '/user/jobs/comments', icon: ChatDotRound, title: '评论管理' }
+        ]
+      : [
+          { index: '/user/jobs/companies', icon: OfficeBuilding, title: '公司列表' },
+          { index: '/user/company-reviews', icon: ChatDotRound, title: '公司评论' }
+        ]
+    items.push({ index: 'jobs-helper', icon: OfficeBuilding, title: '海投助手', children })
   }
   return items
 })

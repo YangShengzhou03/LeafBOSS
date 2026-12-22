@@ -33,6 +33,14 @@ const AdminService = {
     return Server.get('/api/admin/daily-revenue-trend', { days: params?.days || 30 })
   },
 
+  getUserTrend(params) {
+    return Server.get('/api/admin/user-trend', { days: params?.days || 7 })
+  },
+
+  getHourlyRegistration() {
+    return Server.get('/api/admin/hourly-registration')
+  },
+
   getUserList(params) {
     return Server.get('/api/admins', {
       page: params.page || 1,
@@ -281,7 +289,7 @@ const AdminService = {
 
   // 导出全部评论（返回 blob）
   exportAdminReviews(companyName) {
-    return Server.get('/api/admin/reviews/export', { company_name: companyName || null }, { responseType: 'blob' })
+    return Server.get('/api/admin/reviews/export', { company_name: companyName || null }, { responseType: 'blob', timeout: 120000 })
       .then(res => {
         // Blob 响应无 code 字段，拦截器返回完整 axios response，取 data 即 Blob
         const blob = res instanceof Blob ? res : res.data

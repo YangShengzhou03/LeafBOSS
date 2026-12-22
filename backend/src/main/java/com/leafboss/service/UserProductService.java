@@ -20,4 +20,9 @@ public interface UserProductService extends IService<UserProduct> {
     boolean restore(Integer id);
 
     boolean deleteWithCardReset(Integer id);
+
+    /**
+     * 是否持有有效的 BOSS 产品授权（状态正常且未过期）
+     */
+    boolean hasBossProduct(String userId);
 }

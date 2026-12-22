@@ -16,7 +16,7 @@
           </el-col>
           <el-col :xs="24" :sm="16" :md="18" class="button-group">
             <div class="flex-grow" v-if="!isMobile"></div>
-            <el-button type="primary" @click="handleAddCompany">新增公司</el-button>
+            <el-button v-if="canManage" type="primary" @click="handleAddCompany">新增公司</el-button>
             <el-button @click="handleExportCompanies" :loading="exporting">导出公司</el-button>
           </el-col>
         </el-row>
@@ -43,7 +43,11 @@
           </el-table-column>
           <el-table-column label="操作" min-width="200" align="center" fixed="right">
             <template #default="{ row }">
-              <template v-if="!isMobile">
+              <template v-if="!canManage">
+                <el-button link size="default" disabled>编辑</el-button>
+                <el-button link size="default" type="danger" disabled>删除</el-button>
+              </template>
+              <template v-else-if="!isMobile">
                 <el-button link size="default" @click="handleEditCompany(row)">编辑</el-button>
                 <el-popconfirm
                   title="确定删除？"
@@ -108,16 +112,18 @@
 </template>
 
 <script setup>
-import { ref, onMounted, reactive } from 'vue'
+import { ref, onMounted, reactive, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as XLSX from 'xlsx'
 import { formatDateTime } from '@/utils/utils.js'
 import { useIsMobile } from '@/composables/useIsMobile.js'
 import ResponsiveDialog from '@/components/ResponsiveDialog.vue'
 import api from '../../../services/api'
+import store from '@/utils/store.js'
 
 const loading = ref(false)
 const isMobile = useIsMobile()
+const canManage = computed(() => store.state.isAdmin || store.state.user?.role === 'agent')
 
 onMounted(() => {
   loadCompanies()
@@ -178,15 +184,17 @@ const handleExportCompanies = async () => {
   if (exporting.value) return
   exporting.value = true
   try {
-    // 分页接口，循环拉取全部公司
+    // 分页接口，按 total 循环拉取全部公司（不再截断）
     const all = []
-    const size = 500
-    const maxPages = 20 // 安全限制：最多导出 10000 条
-    for (let page = 1; page <= maxPages; page++) {
+    const size = 1000
+    let total = Infinity
+    for (let page = 1; all.length < total; page++) {
       const response = await api.admin.getCompanyList({ page, size })
-      const records = response?.data?.records || response?.data?.content || []
+      const data = response?.data || {}
+      if (typeof data.total === 'number') total = data.total
+      const records = data.records || data.content || []
+      if (!records.length) break
       all.push(...records)
-      if (records.length < size) break
     }
     if (all.length === 0) {
       ElMessage.warning('暂无公司数据可导出')

@@ -102,7 +102,7 @@
 <script setup>
 import { ref, reactive, onMounted, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { maskCardKey } from '@/utils/utils.js'
+import { maskCardKey, parseServerTime } from '@/utils/utils.js'
 import { useIsMobile } from '@/composables/useIsMobile.js'
 import api from '@/services/api.js'
 import store from '@/utils/store.js'
@@ -191,7 +191,7 @@ const authorizedAgentList = computed(() => {
   const authorizedIds = new Set(
     agentAuthorizations.value
       .filter(a => a.productId === generateForm.productId && a.status === 1 &&
-        (!a.expiresAt || new Date(a.expiresAt).getTime() > now))
+        (!a.expiresAt || parseServerTime(a.expiresAt).getTime() > now))
       .map(a => a.agentId)
   )
   return agentList.value.filter(a => authorizedIds.has(a.id))

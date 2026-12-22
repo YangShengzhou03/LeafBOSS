@@ -3,6 +3,7 @@ package com.leafboss.config;
 import com.leafboss.entity.Admin;
 import com.leafboss.entity.User;
 import com.leafboss.service.AdminService;
+import com.leafboss.service.UserProductService;
 import com.leafboss.service.UserService;
 import com.leafboss.utils.JwtUtil;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,6 +24,9 @@ public class JwtInterceptor implements HandlerInterceptor {
 
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private UserProductService userProductService;
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
@@ -56,7 +60,35 @@ public class JwtInterceptor implements HandlerInterceptor {
         if (isUserAllowedPath(uri, method)) {
             return true;
         }
+
+        // BOSS 产品持有者：代理享管理员级公司/评论管理权限；普通用户只读 + 评论仅本人
+        if (hasBossManagementPermission(request, uri, method)) {
+            return true;
+        }
         return reject(response, HttpServletResponse.SC_FORBIDDEN, "无权限执行此操作");
+    }
+
+    private boolean hasBossManagementPermission(HttpServletRequest request, String uri, String method) {
+        String userId = (String) request.getAttribute("currentUserId");
+        if (!userProductService.hasBossProduct(userId)) {
+            return false;
+        }
+        boolean isAgent = "agent".equals(request.getAttribute("currentUserRole"));
+        // 公司管理：代理可增删改，普通用户只读（GET 已在白名单）
+        if (uri.startsWith("/api/companies") && !"GET".equals(method)) {
+            return isAgent;
+        }
+        // 评论管理：代理与普通用户均可查看/删除，导入与导出仅代理；删除归属由控制器校验
+        if (uri.startsWith("/api/admin/reviews")) {
+            if (uri.endsWith("/export")) {
+                return isAgent;
+            }
+            if ("GET".equals(method) || "DELETE".equals(method)) {
+                return true;
+            }
+            return isAgent && uri.endsWith("/import");
+        }
+        return false;
     }
 
     private void parseTokenIfPresent(HttpServletRequest request, HttpServletResponse response) {

@@ -96,7 +96,7 @@ public class CompanyReviewServiceImpl implements CompanyReviewService {
 
     @Override
     public Page<BossReview> listAllForAdmin(int page, int size, String companyName) {
-        Page<BossReview> pageObj = new Page<>(page, Math.min(size, 50));
+        Page<BossReview> pageObj = new Page<>(page, Math.min(size, 1000));
         return reviewMapper.selectPageForAdmin(pageObj, companyName);
     }
 

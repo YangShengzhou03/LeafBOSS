@@ -194,45 +194,55 @@ const handleExport = async () => {
     })
 
     try {
-      const response = await api.admin.getCardKeyListWithDetails({
-        page: 1,
-        size: 10000,
+      // 分页循环拉取全部卡密，避免单次 size 上限导致截断
+      const size = 1000
+      const baseParams = {
+        size,
         keyword: searchQuery.value,
         specId: specificationFilter.value,
         status: statusFilter.value
-      })
-
-      if (response && response.data) {
-        const cardKeyList = response.data.records || response.data.content || response.data || []
-
-        if (cardKeyList.length === 0) {
-          loadingMessage.close()
-          ElMessage.warning('没有找到可导出的卡密数据')
-          return
-        }
-
-        const cardKeyContent = cardKeyList.map(cardKey => cardKey.cardKey).join('\n')
-
-        const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-')
-        const specName = specifications.value.find(spec => spec.id === specificationFilter.value)?.name || '全部'
-        const fileName = `卡密导出_${specName}_${timestamp}.txt`
-
-        const blob = new Blob([cardKeyContent], { type: 'text/plain;charset=utf-8' })
-        const url = URL.createObjectURL(blob)
-        const link = document.createElement('a')
-        link.href = url
-        link.download = fileName
-        document.body.appendChild(link)
-        link.click()
-        document.body.removeChild(link)
-        URL.revokeObjectURL(url)
-
-        loadingMessage.close()
-        ElMessage.success(`成功导出 ${cardKeyList.length} 个卡密`)
-      } else {
-        loadingMessage.close()
-        ElMessage.error(response?.message || '获取卡密数据失败')
       }
+
+      const first = await api.admin.getCardKeyListWithDetails({ ...baseParams, page: 1 })
+      if (!first || !first.data) {
+        loadingMessage.close()
+        ElMessage.error(first?.message || '获取卡密数据失败')
+        return
+      }
+
+      const cardKeyList = [...(first.data.records || first.data.content || [])]
+      const total = typeof first.data.total === 'number' ? first.data.total : cardKeyList.length
+      for (let page = 2; cardKeyList.length < total; page++) {
+        const data = (await api.admin.getCardKeyListWithDetails({ ...baseParams, page }))?.data || {}
+        const records = data.records || data.content || []
+        if (!records.length) break
+        cardKeyList.push(...records)
+      }
+
+      if (cardKeyList.length === 0) {
+        loadingMessage.close()
+        ElMessage.warning('没有找到可导出的卡密数据')
+        return
+      }
+
+      const cardKeyContent = cardKeyList.map(cardKey => cardKey.cardKey).join('\n')
+
+      const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-')
+      const specName = specifications.value.find(spec => spec.id === specificationFilter.value)?.name || '全部'
+      const fileName = `卡密导出_${specName}_${timestamp}.txt`
+
+      const blob = new Blob([cardKeyContent], { type: 'text/plain;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = fileName
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+
+      loadingMessage.close()
+      ElMessage.success(`成功导出 ${cardKeyList.length} 个卡密`)
     } catch (error) {
       loadingMessage.close()
       ElMessage.error(error.message || '导出卡密失败')

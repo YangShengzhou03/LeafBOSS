@@ -58,6 +58,16 @@ public class DashboardController {
         return Result.success(dashboardService.getDailyRevenueTrend(days, null));
     }
 
+    @GetMapping("/user-trend")
+    public Result<List<Map<String, Object>>> getUserTrend(@RequestParam(defaultValue = "7") int days) {
+        return Result.success(dashboardService.getUserTrend(days));
+    }
+
+    @GetMapping("/hourly-registration")
+    public Result<Map<String, Object>> getHourlyRegistration() {
+        return Result.success(dashboardService.getHourlyRegistration());
+    }
+
     @GetMapping("/today-sales-distribution")
     public Result<List<Map<String, Object>>> getTodaySalesDistribution() {
         return Result.success(dashboardService.getTodaySalesDistribution(null));

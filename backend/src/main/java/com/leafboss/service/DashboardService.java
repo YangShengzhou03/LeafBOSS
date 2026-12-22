@@ -2,6 +2,7 @@ package com.leafboss.service;
 
 import com.leafboss.entity.CardKey;
 import com.leafboss.mapper.CardKeyMapper;
+import com.leafboss.mapper.UserMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -22,6 +23,9 @@ public class DashboardService {
 
     @Autowired
     private CardKeyMapper cardKeyMapper;
+
+    @Autowired
+    private UserMapper userMapper;
 
     /** 基础统计指标（收入/销量/库存） */
     public Map<String, Object> getStats(String agentId) {
@@ -116,6 +120,54 @@ public class DashboardService {
         result.put("trend", trend);
         result.put("specTrend", specTrend);
         return result;
+    }
+
+    /** 新增用户趋势（按天），days 限制在 1-90 */
+    public List<Map<String, Object>> getUserTrend(int days) {
+        if (days < 1) days = 1;
+        if (days > 90) days = 90;
+        LocalDate today = LocalDate.now();
+        LocalDate startDate = today.minusDays(days - 1);
+
+        Map<String, Integer> countByDate = new HashMap<>();
+        for (Map<String, Object> row : userMapper.countDailyRegistered(
+                startDate.atStartOfDay(), today.plusDays(1).atStartOfDay())) {
+            countByDate.put(toLocalDate(row.get("day")).toString(), ((Number) row.get("cnt")).intValue());
+        }
+
+        List<Map<String, Object>> trend = new ArrayList<>();
+        for (int i = 0; i < days; i++) {
+            String dateStr = startDate.plusDays(i).toString();
+            Map<String, Object> item = new HashMap<>();
+            item.put("date", dateStr);
+            item.put("count", countByDate.getOrDefault(dateStr, 0));
+            trend.add(item);
+        }
+        return trend;
+    }
+
+    /** 今日与昨日按小时新增用户数，用于注册高峰监控 */
+    public Map<String, Object> getHourlyRegistration() {
+        LocalDate today = LocalDate.now();
+        LocalDateTime startOfToday = today.atStartOfDay();
+        LocalDateTime startOfYesterday = today.minusDays(1).atStartOfDay();
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("today", hourlyCounts(startOfToday, startOfToday.plusDays(1)));
+        result.put("yesterday", hourlyCounts(startOfYesterday, startOfToday));
+        return result;
+    }
+
+    private List<Integer> hourlyCounts(LocalDateTime start, LocalDateTime end) {
+        int[] hours = new int[24];
+        for (Map<String, Object> row : userMapper.countHourlyRegistered(start, end)) {
+            hours[((Number) row.get("hr")).intValue()] = ((Number) row.get("cnt")).intValue();
+        }
+        List<Integer> data = new ArrayList<>(24);
+        for (int count : hours) {
+            data.add(count);
+        }
+        return data;
     }
 
     /** 当日售出按规格分布 */

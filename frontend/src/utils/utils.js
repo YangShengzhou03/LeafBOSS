@@ -58,9 +58,19 @@ export function parseJWT(token) {
   }
 }
 
+// 后端 LocalDateTime 序列化为无时区字符串（服务器固定 Asia/Shanghai），
+// 浏览器 new Date() 会按本地时区解析，跨时区用户有效期判断会偏移。
+// 统一按服务器时区 +08:00 解析；已带 offset/Z 的字符串原样解析。
+// ponytail: 服务器时区与前端硬编码耦合；升级路径是后端序列化 LocalDateTime 时附带 offset。
+export function parseServerTime(value) {
+  if (!value) return null
+  if (typeof value !== 'string') return new Date(value)
+  return new Date(/[zZ]$|[+-]\d{2}:?\d{2}$/.test(value) ? value : `${value}+08:00`)
+}
+
 export function formatDateTime(value) {
   if (!value) return ''
-  const d = new Date(value)
+  const d = parseServerTime(value)
   if (isNaN(d.getTime())) return value
   const pad = (n) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`

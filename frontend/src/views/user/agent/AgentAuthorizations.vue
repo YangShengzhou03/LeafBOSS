@@ -106,6 +106,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { useIsMobile } from '@/composables/useIsMobile.js'
 import api from '@/services/api'
 import store from '@/utils/store.js'
+import { parseServerTime } from '@/utils/utils.js'
 
 const isMobile = useIsMobile()
 
@@ -117,7 +118,7 @@ const total = ref(0)
 
 const formatTime = (time) => (time || '').replace('T', ' ')
 
-const isExpired = (time) => new Date(time) < new Date()
+const isExpired = (time) => parseServerTime(time) < new Date()
 
 const getStatusDisplay = (status) => {
   switch (status) {

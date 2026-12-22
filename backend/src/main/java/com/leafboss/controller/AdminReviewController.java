@@ -60,16 +60,23 @@ public class AdminReviewController {
     }
 
     /**
-     * 删除任意评论
+     * 删除评论：管理员/代理可删任意，普通用户仅可删自己的
      */
     @DeleteMapping("/{commentId}")
     public Result<Void> delete(
             @PathVariable("commentId") Integer commentId,
             HttpServletRequest request) {
 
-        boolean deleted = companyReviewService.deleteReviewAsAdmin(commentId);
+        String role = (String) request.getAttribute("currentUserRole");
+        boolean deleted;
+        if ("admin".equals(role) || "agent".equals(role)) {
+            deleted = companyReviewService.deleteReviewAsAdmin(commentId);
+        } else {
+            String userId = (String) request.getAttribute("currentUserId");
+            deleted = companyReviewService.deleteReview(commentId, userId);
+        }
         if (!deleted) {
-            return Result.error(404, "评论不存在");
+            return Result.error(404, "评论不存在或无权限删除");
         }
         logUtil.logOperation("管理", "删除评论", request);
         return Result.success(null);
@@ -84,16 +91,15 @@ public class AdminReviewController {
             @RequestParam(value = "company_name", required = false) String companyName,
             HttpServletResponse response) throws Exception {
 
-        // 拉取全部数据（上限 10000 条）
+        // 按 total 循环拉取全部数据，不截断
         List<BossReview> allReviews = new ArrayList<>();
-        int page = 1;
-        int size = 50;
-        while (page <= 200) {
+        int size = 1000;
+        long total = Long.MAX_VALUE;
+        for (int page = 1; allReviews.size() < total; page++) {
             Page<BossReview> result = companyReviewService.listAllForAdmin(page, size, companyName);
+            total = result.getTotal();
+            if (result.getRecords().isEmpty()) break;
             allReviews.addAll(result.getRecords());
-            if (result.getRecords().size() < size) break;
-            page++;
-            if (allReviews.size() >= 10000) break;
         }
 
         // 生成 xlsx
@@ -132,9 +138,10 @@ public class AdminReviewController {
             row.createCell(8).setCellValue(r.getCreatedAt() != null ? r.getCreatedAt().toString() : "");
         }
 
-        // 自动列宽
-        for (int i = 0; i < headers.length; i++) {
-            sheet.autoSizeColumn(i);
+        // 固定列宽：POI 的 autoSizeColumn 对上万行逐行测算列宽极慢，会导致导出超时
+        int[] widths = {12, 30, 60, 12, 16, 24, 8, 8, 20};
+        for (int i = 0; i < widths.length; i++) {
+            sheet.setColumnWidth(i, widths[i] * 256);
         }
 
         // 输出

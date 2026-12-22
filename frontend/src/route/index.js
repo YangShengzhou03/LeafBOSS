@@ -99,6 +99,27 @@ const routes = [
           requiresAuth: true,
           requiresBossProduct: true
         }
+      },
+      {
+        path: 'jobs/companies',
+        name: 'UserCompanyManagement',
+        component: () => import('@/views/admin/jobs/CompanyManagement.vue'),
+        meta: {
+          title: 'LEAF-BOSS - 公司管理',
+          requiresAuth: true,
+          requiresBossProduct: true
+        }
+      },
+      {
+        path: 'jobs/comments',
+        name: 'UserCommentManagement',
+        component: () => import('@/views/admin/jobs/CommentManagement.vue'),
+        meta: {
+          title: 'LEAF-BOSS - 评论管理',
+          requiresAuth: true,
+          requiresBossProduct: true,
+          requiresAgent: true
+        }
       }
     ]
   },
@@ -348,6 +369,12 @@ router.beforeEach(async (to, from, next) => {
       }
     }
 
+    if (to.name === 'UserCompanyManagement') {
+      document.title = store.state.user?.role === 'agent'
+        ? 'LEAF-BOSS - 公司管理'
+        : 'LEAF-BOSS - 公司列表';
+    }
+
     if (to.meta.requiresAdmin && !store.state.isAdmin) {
       next('/user');
       return;
@@ -357,7 +384,10 @@ router.beforeEach(async (to, from, next) => {
       try {
         const res = await api.user.userGetMyProducts()
         const products = res?.data || []
-        const hasBoss = products.some(p => p.productName === 'BOSS')
+        const hasBoss = products.some(p => {
+          if (p.productName !== 'BOSS') return false
+          return !p.expiresAt || utils.parseServerTime(p.expiresAt).getTime() > Date.now()
+        })
         if (!hasBoss) {
           next('/user')
           return
@@ -366,6 +396,11 @@ router.beforeEach(async (to, from, next) => {
         next('/user')
         return
       }
+    }
+
+    if (to.meta.requiresAgent && store.state.user?.role !== 'agent') {
+      next('/user')
+      return
     }
   }
 

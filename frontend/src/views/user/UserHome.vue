@@ -2,12 +2,6 @@
   <div class="user-dashboard">
     <!-- 用户端仪表盘 -->
     <template v-if="!isAdmin">
-      <!-- 欢迎横幅 -->
-      <div class="welcome-banner">
-        <h2 class="welcome-title">{{ displayName }}，{{ timeGreeting }}</h2>
-        <p class="welcome-subtitle">欢迎使用 LEAF-BOSS 业务运营系统</p>
-      </div>
-
       <!-- 系统通知 -->
       <div v-if="myNotices.length" class="notice-list">
         <el-alert
@@ -358,22 +352,10 @@ import {
 import VChart from 'vue-echarts'
 import api from '../../services/api'
 import store from '../../utils/store.js'
+import { parseServerTime } from '../../utils/utils.js'
 
 const isAdmin = computed(() => store.state.isAdmin)
 const isAgent = computed(() => store.state.user?.role === 'agent')
-const displayName = computed(() => {
-  const user = store.state.user
-  return user?.nickname || user?.username || user?.email || '用户'
-})
-const timeGreeting = computed(() => {
-  const h = new Date().getHours()
-  if (h >= 5 && h < 8) return '早上好'
-  if (h >= 8 && h < 11) return '上午好'
-  if (h >= 11 && h < 13) return '中午好'
-  if (h >= 13 && h < 18) return '下午好'
-  if (h >= 18 && h < 22) return '晚上好'
-  return '夜深了'
-})
 
 use([
   CanvasRenderer,
@@ -410,9 +392,12 @@ const copyCardKey = async (key) => {
   }
 }
 
-const isProductExpired = (row) => row.expiresAt && new Date(row.expiresAt) < new Date()
+const isProductExpired = (row) => {
+  const expiresAt = parseServerTime(row.expiresAt)
+  return expiresAt ? expiresAt < new Date() : false
+}
 const validDays = (grantedAt, expiresAt) => {
-  const days = Math.round((new Date(expiresAt) - new Date(grantedAt)) / 86400000)
+  const days = Math.round((parseServerTime(expiresAt) - parseServerTime(grantedAt)) / 86400000)
   return days > 0 ? days : '-'
 }
 const productStatusType = (row) => {
@@ -736,10 +721,6 @@ onMounted(() => {
 
 <style scoped>
 /* 用户端样式 */
-.welcome-banner {
-  padding: 24px;
-}
-
 .notice-list {
   display: flex;
   flex-direction: column;
@@ -754,19 +735,6 @@ onMounted(() => {
 }
 .card-key-text:hover {
   color: var(--el-color-primary);
-}
-
-.welcome-title {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 600;
-  color: #061b31;
-}
-
-.welcome-subtitle {
-  margin: 8px 0 0;
-  font-size: 14px;
-  color: #94a3b8;
 }
 
 .stats-row {
@@ -820,20 +788,6 @@ onMounted(() => {
 @media (max-width: 768px) {
   .chart-container {
     height: 250px;
-  }
-
-  .welcome-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-  }
-
-  .welcome-actions {
-    width: 100%;
-  }
-
-  .welcome-actions .el-button {
-    flex: 1;
   }
 }
 </style>

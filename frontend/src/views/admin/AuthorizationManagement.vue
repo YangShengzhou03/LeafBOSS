@@ -161,7 +161,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import api from '../../services/api'
-import { formatDateTime } from '@/utils/utils.js'
+import { formatDateTime, parseServerTime } from '@/utils/utils.js'
 import { useIsMobile } from '@/composables/useIsMobile.js'
 import ResponsiveDialog from '@/components/ResponsiveDialog.vue'
 
@@ -213,7 +213,7 @@ const filteredSpecOptions = computed(() => {
 })
 
 const isExpired = (row) => {
-  return row.expiresAt && new Date(row.expiresAt) <= new Date()
+  return row.expiresAt && parseServerTime(row.expiresAt) <= new Date()
 }
 
 const statusText = (row) => {

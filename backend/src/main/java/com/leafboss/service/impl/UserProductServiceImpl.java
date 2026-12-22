@@ -21,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -220,5 +221,20 @@ public class UserProductServiceImpl extends ServiceImpl<UserProductMapper, UserP
 
         resultPage.setRecords(dtoList);
         return resultPage;
+    }
+
+    @Override
+    public boolean hasBossProduct(String userId) {
+        if (userId == null || userId.trim().isEmpty()) {
+            return false;
+        }
+        Long count = baseMapper.selectCount(
+                new QueryWrapper<UserProduct>()
+                        .eq("user_id", userId)
+                        .eq("status", 1)
+                        .apply("product_id IN (SELECT id FROM products WHERE name = 'BOSS')")
+                        .and(w -> w.isNull("expires_at")
+                                .or().gt("expires_at", LocalDateTime.now())));
+        return count != null && count > 0;
     }
 }

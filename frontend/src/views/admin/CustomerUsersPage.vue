@@ -393,16 +393,17 @@ const handleExportUsers = async () => {
   exporting.value = true
   try {
     const all = []
-    const size = 500
-    const maxPages = 20 // 安全限制：最多导出 10000 条
-    for (let page = 1; page <= maxPages; page++) {
-      const params = { page, size }
-      if (searchQuery.value) params.keyword = searchQuery.value
-      if (statusFilter.value) params.status = statusFilter.value
-      const response = await api.admin.getCustomerUserList(params)
-      const records = response?.data?.records || response?.data?.content || []
+    const baseParams = { size: 1000 }
+    if (searchQuery.value) baseParams.keyword = searchQuery.value
+    if (statusFilter.value) baseParams.status = statusFilter.value
+    let total = Infinity
+    for (let page = 1; all.length < total; page++) {
+      const response = await api.admin.getCustomerUserList({ ...baseParams, page })
+      const data = response?.data || {}
+      if (typeof data.total === 'number') total = data.total
+      const records = data.records || data.content || []
+      if (!records.length) break
       all.push(...records)
-      if (records.length < size) break
     }
     if (all.length === 0) {
       ElMessage.warning('暂无用户数据可导出')
